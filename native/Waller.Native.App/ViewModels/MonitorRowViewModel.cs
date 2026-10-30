@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
+using Waller.Native.App.Platform;
 using Waller.Native.Core.Models;
 using Windows.UI;
 
@@ -12,7 +13,8 @@ public sealed partial class MonitorRowViewModel(
     double topologyLeft = 0,
     double topologyTop = 0,
     double topologyWidth = 96,
-    double topologyHeight = 54) : ObservableObject
+    double topologyHeight = 54,
+    MonitorBounds? desktop = null) : ObservableObject
 {
     private static readonly Brush SelectedTopologyBorderBrush = new SolidColorBrush(Color.FromArgb(255, 0, 120, 212));
     private static readonly Brush DefaultTopologyBorderBrush = new SolidColorBrush(Color.FromArgb(255, 198, 198, 198));
@@ -33,7 +35,10 @@ public sealed partial class MonitorRowViewModel(
 
     public string DisplayName => Session.Monitor.DisplayName;
 
-    public string Resolution => text.Resolution(Session.Monitor.Bounds.Width, Session.Monitor.Bounds.Height);
+    public string Resolution => text.ResolutionWithScale(
+        Session.Monitor.Bounds.Width,
+        Session.Monitor.Bounds.Height,
+        MonitorScale.Percent(Session.Monitor.Bounds));
 
     public string Bounds => text.Bounds(Session.Monitor.Bounds.X, Session.Monitor.Bounds.Y);
 
@@ -62,13 +67,21 @@ public sealed partial class MonitorRowViewModel(
     public Brush SourcePreviewBrush =>
         MonitorSourcePreview.BaseBrush(Session.DesiredAssignment.Source);
 
-    public Brush? SourcePreviewImageBrush
-        => MonitorSourcePreview.ImageBrush(
-            Session.DesiredAssignment.Source,
-            Session.DesiredAssignment.Placement);
+    public Brush? SourcePreviewImageBrush =>
+        PreviewImagePath is { } imagePath
+            ? MonitorPreviewImage.Brush(
+                imagePath,
+                Session.Monitor.Bounds,
+                desktop,
+                Session.DesiredAssignment.Placement)
+            : null;
 
-    public bool HasSourcePreviewImage =>
-        WallpaperSourceFiles.HasExistingImageFile(Session.DesiredAssignment.Source);
+    public bool HasSourcePreviewImage => PreviewImagePath is not null;
+
+    private string? PreviewImagePath => WallpaperSourceFiles.CurrentImagePath(
+        Session.DesiredAssignment.Source,
+        Session.Monitor.Identity.DisplayIndex,
+        DateTimeOffset.UtcNow);
 
     public Visibility SourcePreviewImageVisibility =>
         VisibilityStates.When(HasSourcePreviewImage);

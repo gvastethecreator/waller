@@ -4,12 +4,15 @@ using Microsoft.UI.Xaml;
 using Waller.Native.Core.Sessions;
 using Waller.Native.Workflows.Apply;
 using Waller.Native.Workflows.Shell;
+using Waller.Native.Workflows.Slideshow;
 
 namespace Waller.Native.App.ViewModels;
 
 public sealed partial class ApplyViewModel : ObservableObject
 {
     private readonly ApplyWorkflow workflow;
+    private readonly RestorePointWorkflow restorePoints;
+    private readonly SlideshowWorkflow slideshow;
     private readonly IShellWorkspace workspace;
     private readonly Func<LocalizedText> text;
     private readonly ApplyTextPresenter applyText;
@@ -20,6 +23,8 @@ public sealed partial class ApplyViewModel : ObservableObject
 
     public ApplyViewModel(
         ApplyWorkflow workflow,
+        RestorePointWorkflow restorePoints,
+        SlideshowWorkflow slideshow,
         IShellWorkspace workspace,
         Func<LocalizedText> text,
         Action<string> setStatus,
@@ -27,6 +32,8 @@ public sealed partial class ApplyViewModel : ObservableObject
         Action notifyWorkspaceStateChanged)
     {
         this.workflow = workflow ?? throw new ArgumentNullException(nameof(workflow));
+        this.restorePoints = restorePoints ?? throw new ArgumentNullException(nameof(restorePoints));
+        this.slideshow = slideshow ?? throw new ArgumentNullException(nameof(slideshow));
         this.workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
         this.text = LocalizedTextSource.Require(text);
         this.setStatus = setStatus ?? throw new ArgumentNullException(nameof(setStatus));
@@ -46,6 +53,26 @@ public sealed partial class ApplyViewModel : ObservableObject
     public bool CanStartApply => workspace.CanStartApply;
 
     public Visibility ProgressVisibility => VisibilityStates.When(IsApplying);
+
+    /// <summary>True while a Folder monitor rotates, so closing the window keeps Waller in the tray.</summary>
+    public bool IsSlideshowRunning => slideshow.HasRotatingMonitors(workspace.ActiveSession);
+
+    /// <summary>Continues rotation for Folder monitors loaded at startup, without a user Apply.</summary>
+    public void ResumeSlideshow() => slideshow.Resume(workspace.ActiveSession);
+
+    /// <summary>Applies Folder monitors whose rotation slot changed. Called by a timer.</summary>
+    public async Task AdvanceSlideshowAsync(DateTimeOffset now)
+    {
+        if (!CanStartApply)
+        {
+            return;
+        }
+
+        foreach (var monitorKey in slideshow.DueMonitorKeys(workspace.ActiveSession, now))
+        {
+            await RunAsync(ApplyWorkflowRequest.MonitorReadySource(monitorKey), captureRestorePoint: false);
+        }
+    }
 
     public void RefreshLocalizedSurface()
     {
@@ -93,11 +120,15 @@ public sealed partial class ApplyViewModel : ObservableObject
         }
     }
 
-    private async Task<bool> RunAsync(ApplyWorkflowRequest request)
+    private async Task<bool> RunAsync(ApplyWorkflowRequest request, bool captureRestorePoint = true)
     {
         ArgumentNullException.ThrowIfNull(request);
         lastProgress = null;
         ProgressText = applyText.Preparing;
+        if (captureRestorePoint)
+        {
+            await restorePoints.CaptureAsync(workspace.ActiveSession);
+        }
 
         var run = workflow.RunAsync(request, progress =>
         {

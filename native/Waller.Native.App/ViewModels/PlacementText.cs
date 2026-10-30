@@ -29,6 +29,7 @@ internal static class PlacementText
             WallpaperFitMode.Stretch => text.FitStretch,
             WallpaperFitMode.Center => text.FitCenter,
             WallpaperFitMode.Tile => text.FitTile,
+            WallpaperFitMode.Span => text.FitSpan,
             _ => InvalidFitMode(fit),
         };
     }

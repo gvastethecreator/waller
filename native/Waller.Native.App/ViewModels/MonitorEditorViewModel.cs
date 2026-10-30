@@ -47,6 +47,17 @@ public sealed partial class MonitorEditorViewModel : ObservableObject
 
     public ObservableCollection<OptionItem<WallpaperAnchor>> AnchorOptions { get; } = [];
 
+    public ObservableCollection<OptionItem<int>> IntervalOptions { get; } = [];
+
+    [ObservableProperty]
+    public partial OptionItem<int>? SelectedIntervalOption { get; set; }
+
+    [ObservableProperty]
+    public partial string EditFolderPath { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial int EditIntervalMinutes { get; set; } = WallpaperFolderRotation.DefaultIntervalMinutes;
+
     public ObservableCollection<ColorSwatchOption> ColorSwatches { get; } =
         new(ColorSwatchCatalog.Defaults());
 
@@ -90,7 +101,8 @@ public sealed partial class MonitorEditorViewModel : ObservableObject
 
     public bool CanEditMonitorAssignment => workspace.CanEditMonitorAssignment;
 
-    public bool CanEditPlacement => CanEditMonitorAssignment && EditSourceKind == WallpaperSourceKind.Image;
+    public bool CanEditPlacement =>
+        CanEditMonitorAssignment && EditSourceKind is WallpaperSourceKind.Image or WallpaperSourceKind.Folder;
 
     public Microsoft.UI.Xaml.Visibility EditPanelVisibility =>
         MonitorEditorSurface.EditPanelVisibility(SelectedMonitor);
@@ -108,6 +120,9 @@ public sealed partial class MonitorEditorViewModel : ObservableObject
 
     public Microsoft.UI.Xaml.Visibility ImageSourceEditorVisibility =>
         MonitorEditorSurface.ImageSourceEditorVisibility(EditSourceKind);
+
+    public Microsoft.UI.Xaml.Visibility FolderSourceEditorVisibility =>
+        MonitorEditorSurface.FolderSourceEditorVisibility(EditSourceKind);
 
     public Microsoft.UI.Xaml.Visibility ColorSourceEditorVisibility =>
         MonitorEditorSurface.ColorSourceEditorVisibility(EditSourceKind);
@@ -151,6 +166,7 @@ public sealed partial class MonitorEditorViewModel : ObservableObject
     {
         NotifyPropertiesChanged(
             nameof(ImageSourceEditorVisibility),
+            nameof(FolderSourceEditorVisibility),
             nameof(ColorSourceEditorVisibility),
             nameof(CanEditPlacement));
     }

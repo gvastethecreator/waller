@@ -18,7 +18,7 @@ internal static class MonitorSourcePreview
         {
             WallpaperSourceKind.SolidColor => ColorHex.BrushFromHex(source.ColorHex),
             WallpaperSourceKind.Empty => new SolidColorBrush(Colors.Black),
-            WallpaperSourceKind.Image => new SolidColorBrush(Colors.Transparent),
+            WallpaperSourceKind.Image or WallpaperSourceKind.Folder => new SolidColorBrush(Colors.Transparent),
             _ => InvalidSourceKind(source.Kind),
         };
     }
@@ -28,14 +28,14 @@ internal static class MonitorSourcePreview
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(placement);
 
-        if (!WallpaperSourceFiles.HasExistingImageFile(source))
+        if (WallpaperSourceFiles.CurrentImagePath(source, 0, DateTimeOffset.UtcNow) is not { } imagePath)
         {
             return null;
         }
 
         return new ImageBrush
         {
-            ImageSource = new BitmapImage(new Uri(source.ImagePath!)),
+            ImageSource = new BitmapImage(new Uri(imagePath)),
             Stretch = PlacementPreview.StretchFor(placement),
             AlignmentX = PlacementPreview.AlignmentXFor(placement),
             AlignmentY = PlacementPreview.AlignmentYFor(placement),

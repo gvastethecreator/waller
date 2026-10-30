@@ -90,6 +90,23 @@
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
                             <MenuFlyoutItem
+                                Text="{x:Bind ViewModel.Text.RestorePrevious, Mode=OneWay}"
+                                Command="{x:Bind ViewModel.RestorePreviousCommand, Mode=OneWay}"
+                                AutomationProperties.AutomationId="RestorePreviousButton"
+                                AutomationProperties.Name="{x:Bind ViewModel.Text.RestorePrevious, Mode=OneWay}"
+                                IsEnabled="{x:Bind Apply.CanStartApply, Mode=OneWay}">
+                                <MenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE7A7;" />
+                                </MenuFlyoutItem.Icon>
+                            </MenuFlyoutItem>
+                            <ToggleMenuFlyoutItem
+                                Text="{x:Bind ViewModel.Text.StartWithWindows, Mode=OneWay}"
+                                Command="{x:Bind ViewModel.ToggleStartWithWindowsCommand, Mode=OneWay}"
+                                AutomationProperties.AutomationId="StartWithWindowsToggle"
+                                AutomationProperties.Name="{x:Bind ViewModel.Text.StartWithWindows, Mode=OneWay}"
+                                IsChecked="{x:Bind ViewModel.StartsWithWindows, Mode=OneWay}" />
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem
                                 Text="{x:Bind ViewModel.Text.Settings, Mode=OneWay}"
                                 Command="{x:Bind ViewModel.OpenSettingsCommand, Mode=OneWay}"
                                 AutomationProperties.AutomationId="SettingsButton"

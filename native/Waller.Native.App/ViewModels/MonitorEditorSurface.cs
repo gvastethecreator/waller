@@ -25,6 +25,9 @@ internal static class MonitorEditorSurface
         return VisibilityStates.When(sourceKind == WallpaperSourceKind.Image);
     }
 
+    public static Visibility FolderSourceEditorVisibility(WallpaperSourceKind sourceKind) =>
+        VisibilityStates.When(sourceKind == WallpaperSourceKind.Folder);
+
     public static Visibility ColorSourceEditorVisibility(WallpaperSourceKind sourceKind)
     {
         DefinedEnumValue.Require(
@@ -49,7 +52,7 @@ internal static class MonitorEditorSurface
             nameof(source.Kind),
             "Unknown editor source kind.");
 
-        if (source.Kind != WallpaperSourceKind.Image)
+        if (source.Kind is not (WallpaperSourceKind.Image or WallpaperSourceKind.Folder))
         {
             return string.Empty;
         }

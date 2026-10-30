@@ -8,7 +8,8 @@ internal static class ImagePlacementRenderer
         PixelBuffer source,
         int targetWidth,
         int targetHeight,
-        WallpaperPlacement placement)
+        WallpaperPlacement placement,
+        SpanArea? span = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(placement);
@@ -24,7 +25,8 @@ internal static class ImagePlacementRenderer
             source.Height,
             targetWidth,
             targetHeight,
-            placement);
+            placement,
+            span);
 
         if (plan.IsTile)
         {

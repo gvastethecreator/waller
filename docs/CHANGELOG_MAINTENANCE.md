@@ -1,5 +1,12 @@
 # Maintenance changelog
 
+## 2026-10-30
+
+- Added Span placement, rotating Folder sources with a per-monitor schedule, drag and drop onto monitors, rendered previews with the display scale, Restore previous, Start with Windows, and a notification-area icon.
+- Added the direct-download release: an unpackaged per-user Inno Setup installer and a portable zip (`scripts\Invoke-Native.ps1 -Task Installer`).
+- Rendered wallpapers now keep only the newest earlier render per monitor, so rotation does not fill the disk.
+- The MVP scope guard no longer blocks tray and scheduling code.
+
 ## 2026-09-01
 
 - Cleaned repository metadata and moved operator planning notes out of the live documentation tree.

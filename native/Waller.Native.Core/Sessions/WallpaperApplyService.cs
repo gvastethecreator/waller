@@ -107,6 +107,7 @@ public sealed class WallpaperApplyService
         var monitors = session.Monitors.ToList();
         var total = targetPlan.Count(monitors);
         var tracker = new ApplyRunTracker(total, progress);
+        var desktop = MonitorBounds.SpanArea(monitors);
 
         for (var index = 0; index < monitors.Count; index++)
         {
@@ -126,7 +127,7 @@ public sealed class WallpaperApplyService
 
             try
             {
-                var result = await ApplyMonitorStepAsync(monitor, cancellationToken);
+                var result = await ApplyMonitorStepAsync(monitor, desktop, cancellationToken);
                 tracker.Record(result);
                 monitors[index] = result.Monitor;
             }
@@ -150,12 +151,13 @@ public sealed class WallpaperApplyService
 
     private async Task<MonitorApplyStepResult> ApplyMonitorStepAsync(
         MonitorSession monitor,
+        MonitorBounds? desktop,
         CancellationToken cancellationToken)
     {
         try
         {
             var rendered = await renderer.RenderAsync(
-                new RenderRequest(monitor.Monitor, monitor.DesiredAssignment),
+                new RenderRequest(monitor.Monitor, monitor.DesiredAssignment, desktop),
                 cancellationToken);
             var result = await applier.ApplyAsync(rendered, cancellationToken);
 

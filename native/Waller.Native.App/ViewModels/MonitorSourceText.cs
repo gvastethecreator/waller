@@ -18,6 +18,11 @@ internal static class MonitorSourceText
             WallpaperSourceKind.Image when WallpaperSourceFiles.IsMissingImageFile(source) => text.MissingSource,
             WallpaperSourceKind.Image => WallpaperSourceFiles.ImageFileName(source) ?? text.ImageSource,
             WallpaperSourceKind.SolidColor => source.ColorHex ?? text.ColorSource,
+            WallpaperSourceKind.Folder when WallpaperSourceFiles.IsMissingImageFile(source) => text.MissingSource,
+            WallpaperSourceKind.Folder => text.Format(
+                text.FolderSummaryFormat,
+                Path.GetFileName(Path.TrimEndingDirectorySeparator(source.FolderPath!)),
+                text.Interval(source.IntervalMinutes)),
             _ => InvalidSourceKind(source.Kind),
         };
     }

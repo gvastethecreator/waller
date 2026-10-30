@@ -6,11 +6,22 @@ namespace Waller.Native.App.ViewModels;
 
 public sealed partial class MainPageViewModel
 {
-    public async Task InitializeAsync()
+    private Task? initializeTask;
+
+    /// <summary>Runs once, whether the page loads or Waller started hidden in the tray.</summary>
+    public Task InitializeAsync() => initializeTask ??= InitializeOnceAsync();
+
+    private async Task InitializeOnceAsync()
     {
         await LoadSettingsAsync();
+        await LoadStartWithWindowsAsync();
         await LoadCurrentSessionAsync(shellText.LoadedCurrentSetup);
         await Presets.RefreshAsync(Presets.LastSelectedPresetId);
+        if (await Presets.LoadSelectedRotatingPresetAsync())
+        {
+            Apply.ResumeSlideshow();
+            StatusText = Text.Format(Text.ResumedSlideshowFormat, Presets.SelectedPreset?.Name ?? string.Empty);
+        }
     }
 
     public void ReportInitializationFailure()

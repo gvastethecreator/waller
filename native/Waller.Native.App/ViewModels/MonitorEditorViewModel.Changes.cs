@@ -59,6 +59,22 @@ public sealed partial class MonitorEditorViewModel
 
     partial void OnEditImagePathChanged(string value) => UpdateSelectedAssignment();
 
+    partial void OnEditFolderPathChanged(string value) => UpdateSelectedAssignment();
+
+    partial void OnSelectedIntervalOptionChanged(OptionItem<int>? value)
+    {
+        if (value is not null)
+        {
+            EditIntervalMinutes = value.Value;
+        }
+    }
+
+    partial void OnEditIntervalMinutesChanged(int value)
+    {
+        SelectedIntervalOption = OptionItems.Select(IntervalOptions, value);
+        UpdateSelectedAssignment();
+    }
+
     partial void OnEditColorHexChanged(string value)
     {
         if (isRefreshingColor)
@@ -126,6 +142,9 @@ public sealed partial class MonitorEditorViewModel
         {
             EditSourceKind = draft.SourceKind;
             EditImagePath = draft.ImagePath;
+            EditFolderPath = draft.FolderPath;
+            EditIntervalMinutes = draft.IntervalMinutes;
+            SelectedIntervalOption = OptionItems.Select(IntervalOptions, draft.IntervalMinutes);
             EditColorHex = draft.ColorHex;
             EditColor = ColorHex.TryToColor(draft.ColorHex, out var color)
                 ? color

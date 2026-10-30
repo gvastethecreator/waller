@@ -50,6 +50,9 @@
                                     <Border
                                         Margin="0,0,0,8"
                                         Padding="8"
+                                        AllowDrop="True"
+                                        DragOver="OnMonitorDragOver"
+                                        Drop="OnMonitorDrop"
                                         CornerRadius="{ThemeResource ControlCornerRadius}"
                                         BorderBrush="{x:Bind TopologyBorderBrush, Mode=OneWay}"
                                         BorderThickness="{x:Bind TopologyBorderThickness, Mode=OneWay}"

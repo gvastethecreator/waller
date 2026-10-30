@@ -37,4 +37,16 @@ public sealed class ImageFilePicker : IImageFilePicker
         var file = await picker.PickSingleFileAsync();
         return file?.Path;
     }
+
+    public async Task<string?> PickFolderPathAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.PicturesLibrary };
+        picker.FileTypeFilter.Add("*");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, ownerWindowHandle);
+
+        var folder = await picker.PickSingleFolderAsync();
+        return folder?.Path;
+    }
 }

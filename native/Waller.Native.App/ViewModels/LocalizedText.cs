@@ -134,7 +134,26 @@ public sealed partial record LocalizedText(
     string AnchorBottom,
     string AnchorBottomRight,
     string UnsupportedValue,
-    string OffsetSummaryFormat)
+    string OffsetSummaryFormat,
+    string FitSpan,
+    string FolderSource,
+    string FolderPath,
+    string ChooseFolder,
+    string ChangeEvery,
+    string FolderSummaryFormat,
+    string IntervalMinutesFormat,
+    string IntervalHoursFormat,
+    string IntervalDaysFormat,
+    string UseAsWallpaper,
+    string RestorePrevious,
+    string NothingToRestore,
+    string StartWithWindows,
+    string StartWithWindowsFailed,
+    string OpenWaller,
+    string Quit,
+    string SlideshowRunningInTray,
+    string ScaleFormat,
+    string ResumedSlideshowFormat)
 {
     public string Format(string format, params object[] args)
     {

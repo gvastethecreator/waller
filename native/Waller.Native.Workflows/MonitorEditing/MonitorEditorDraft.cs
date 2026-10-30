@@ -11,7 +11,9 @@ public sealed record MonitorEditorDraft
         WallpaperFitMode FitMode,
         WallpaperAnchor Anchor,
         double OffsetXPercent = 0,
-        double OffsetYPercent = 0)
+        double OffsetYPercent = 0,
+        string? FolderPath = null,
+        int IntervalMinutes = WallpaperFolderRotation.DefaultIntervalMinutes)
     {
         this.SourceKind = SourceKind;
         this.ImagePath = ImagePath ?? string.Empty;
@@ -20,6 +22,8 @@ public sealed record MonitorEditorDraft
         this.Anchor = Anchor;
         this.OffsetXPercent = OffsetXPercent;
         this.OffsetYPercent = OffsetYPercent;
+        this.FolderPath = FolderPath ?? string.Empty;
+        this.IntervalMinutes = WallpaperFolderRotation.ClampInterval(IntervalMinutes);
     }
 
     public WallpaperSourceKind SourceKind { get; }
@@ -36,6 +40,10 @@ public sealed record MonitorEditorDraft
 
     public double OffsetYPercent { get; }
 
+    public string FolderPath { get; }
+
+    public int IntervalMinutes { get; }
+
     public static MonitorEditorDraft FromAssignment(PresetAssignment assignment)
     {
         ArgumentNullException.ThrowIfNull(assignment);
@@ -47,6 +55,8 @@ public sealed record MonitorEditorDraft
             assignment.Placement.FitMode,
             assignment.Placement.Anchor,
             assignment.Placement.OffsetXPercent,
-            assignment.Placement.OffsetYPercent);
+            assignment.Placement.OffsetYPercent,
+            assignment.Source.FolderPath,
+            assignment.Source.IntervalMinutes);
     }
 }

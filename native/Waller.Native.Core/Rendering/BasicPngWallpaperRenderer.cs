@@ -37,13 +37,17 @@ public sealed class BasicPngWallpaperRenderer : IWallpaperRenderer
                 monitor.Bounds.Width,
                 monitor.Bounds.Height,
                 RgbColor.FromHex(request.Assignment.Source.ColorHex ?? "#000000")),
-            WallpaperSourceKind.Image => ImagePlacementRenderer.Render(
+            WallpaperSourceKind.Image or WallpaperSourceKind.Folder => ImagePlacementRenderer.Render(
                 await ImageSourceDecoder.DecodeAsync(
-                    request.Assignment.Source.ImagePath,
+                    WallpaperSourceFiles.CurrentImagePath(
+                        request.Assignment.Source,
+                        monitor.Identity.DisplayIndex,
+                        DateTimeOffset.UtcNow),
                     cancellationToken),
                 monitor.Bounds.Width,
                 monitor.Bounds.Height,
-                request.Assignment.Placement),
+                request.Assignment.Placement,
+                SpanArea.For(monitor.Bounds, request.Desktop)),
             _ => InvalidSourceKind(request.Assignment.Source.Kind),
         };
 

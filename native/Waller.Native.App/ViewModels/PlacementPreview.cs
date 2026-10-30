@@ -21,6 +21,7 @@ internal static class PlacementPreview
             WallpaperFitMode.Stretch => Stretch.Fill,
             WallpaperFitMode.Center => Stretch.None,
             WallpaperFitMode.Tile => Stretch.UniformToFill,
+            WallpaperFitMode.Span => Stretch.UniformToFill,
             _ => InvalidFitMode(placement.FitMode),
         };
     }

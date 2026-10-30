@@ -13,7 +13,7 @@ Waller may access the following information on the user's Windows device:
 
 - connected-monitor identifiers, bounds, orientation, and topology;
 - the current wallpaper path reported by Windows for each monitor;
-- local image files explicitly selected by the user;
+- local image files explicitly selected by the user, and the image files inside folders the user selects for rotation;
 - solid-color and placement choices;
 - preset names and preset configuration;
 - application settings such as language and appearance;
@@ -37,6 +37,10 @@ Rendered wallpaper PNG files are stored in a shell-readable user-profile locatio
 ```
 
 The rendered location is required because Windows desktop wallpaper APIs must be able to read the resulting files outside package-virtualized storage.
+
+The installer and portable builds have no package identity. They store presets and settings in `%LOCALAPPDATA%\Waller` instead. When the user turns on Start with Windows, those builds add a `Waller` value under `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`; turning it off or uninstalling removes it.
+
+Before each Apply, Waller saves the wallpapers that were on screen in `restore-point.json` next to the presets, so Restore previous can put them back.
 
 Local records may contain image paths, monitor assignments, placement choices, preset names, and application preferences. Users should avoid using sensitive information in preset names or file paths if those names may later appear in screenshots or support material.
 

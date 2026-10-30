@@ -30,6 +30,32 @@ public sealed partial class PresetsViewModel
         }
     }
 
+    /// <summary>
+    /// Loads the remembered preset at startup when it rotates a Folder, so its
+    /// slideshow keeps running after sign-in. Other presets stay unloaded.
+    /// </summary>
+    internal async Task<bool> LoadSelectedRotatingPresetAsync()
+    {
+        if (SelectedPreset is not { } item || LastSelectedPresetId is null)
+        {
+            return false;
+        }
+
+        var result = await workflow.SelectAsync(activeSession, item.Id);
+        if (!result.TryGetValue(out var selection)
+            || !selection.Session.Monitors.Any(monitor =>
+                monitor.DesiredAssignment.Source.Kind == WallpaperSourceKind.Folder))
+        {
+            return false;
+        }
+
+        selectedPresetRecord = selection.SelectedPreset;
+        workspace.ReplaceActiveSession(selection.Session);
+        PresetNameDraft = selection.SelectedPreset?.Name ?? string.Empty;
+        refreshSessionSurface(false);
+        return true;
+    }
+
     private async Task LoadSelectedPresetAsync(PresetMenuItem item, int loadVersion)
     {
         PresetOperationResult<PresetSelection> result;
