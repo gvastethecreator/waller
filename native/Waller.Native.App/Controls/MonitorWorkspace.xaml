@@ -86,11 +86,10 @@
                                                     TextWrapping="NoWrap"
                                                     Style="{StaticResource CaptionTextBlockStyle}" />
                                                 <TextBlock
-                                                    Foreground="{ThemeResource WallerStatusSuccessBrush}"
                                                     Text="{x:Bind StatusSummary, Mode=OneWay}"
                                                     TextTrimming="CharacterEllipsis"
                                                     TextWrapping="NoWrap"
-                                                    Style="{StaticResource CaptionTextBlockStyle}" />
+                                                    Style="{x:Bind StatusTextStyle, Mode=OneWay}" />
                                             </StackPanel>
                                         </StackPanel>
                                     </Border>
@@ -158,7 +157,9 @@
                 Margin="16,0,16,16"
                 VerticalScrollBarVisibility="Auto"
                 VerticalScrollMode="Auto">
-                <controls:EditPanel ViewModel="{Binding ViewModel.Editor, ElementName=Root}" />
+                <controls:EditPanel
+                    Apply="{Binding ViewModel.Apply, ElementName=Root}"
+                    ViewModel="{Binding ViewModel.Editor, ElementName=Root}" />
             </ScrollViewer>
         </Grid>
     </Grid>

@@ -31,6 +31,8 @@ public sealed class PresetWorkflow
                 new PresetSelection(
                     session with
                     {
+                        // Current setup means the desktop as it is: unapplied edits are dropped.
+                        Monitors = session.Monitors.Select(monitor => monitor.WithDiscardedChanges()).ToList(),
                         BasedOnPreset = null,
                         HasUnsavedPresetChanges = false,
                         MissingAssignments = [],

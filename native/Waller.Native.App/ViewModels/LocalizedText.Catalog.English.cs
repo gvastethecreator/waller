@@ -153,5 +153,10 @@ public sealed partial record LocalizedText
         Quit: "Quit",
         SlideshowRunningInTray: "Waller keeps rotating wallpapers from the tray.",
         ScaleFormat: "{0} · {1}%",
-        ResumedSlideshowFormat: "Resumed preset {0}. Its folders keep rotating.");
+        ResumedSlideshowFormat: "Resumed preset {0}. Its folders keep rotating.",
+        ApplyThisMonitor: "Apply this monitor",
+        DiscardChangesTitle: "Discard changes?",
+        DiscardChangesMessage: "Current setup shows the wallpapers on your desktop now. Your unapplied changes will be lost.",
+        Discard: "Discard",
+        Cancel: "Cancel");
 }

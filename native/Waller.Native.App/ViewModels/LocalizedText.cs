@@ -153,7 +153,12 @@ public sealed partial record LocalizedText(
     string Quit,
     string SlideshowRunningInTray,
     string ScaleFormat,
-    string ResumedSlideshowFormat)
+    string ResumedSlideshowFormat,
+    string ApplyThisMonitor,
+    string DiscardChangesTitle,
+    string DiscardChangesMessage,
+    string Discard,
+    string Cancel)
 {
     public string Format(string format, params object[] args)
     {

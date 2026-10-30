@@ -100,6 +100,16 @@ public sealed partial class MonitorRowViewModel(
         IsMissingImageSource,
         Session.HasUnsavedPresetChanges);
 
+    /// <summary>Colors the status line: error, pending, applied, or unchanged.</summary>
+    public Style StatusTextStyle => (Style)Application.Current.Resources[
+        IsMissingImageSource || Session.ApplyStatus == MonitorApplyStatus.Error
+            ? "WallerStatusErrorTextStyle"
+            : Session.ApplyStatus is MonitorApplyStatus.Pending or MonitorApplyStatus.Applying || Session.HasPendingChange
+                ? "WallerStatusPendingTextStyle"
+                : Session.ApplyStatus == MonitorApplyStatus.Applied
+                    ? "WallerStatusAppliedTextStyle"
+                    : "WallerStatusCleanTextStyle"];
+
     public string TopologyAccessibleName =>
         $"{DisplayName}, {Resolution}, {Bounds}, {PlacementSummary}, {StatusSummary}";
 

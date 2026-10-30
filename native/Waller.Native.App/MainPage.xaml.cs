@@ -26,6 +26,7 @@ public sealed partial class MainPage : Page
         InitializeComponent();
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         ViewModel.Presets.PropertyChanged += OnPresetsPropertyChanged;
+        ViewModel.Presets.ConfirmDiscardChanges = ConfirmDiscardChangesAsync;
         KeyDown += OnKeyDown;
         Loaded += OnLoaded;
     }
@@ -80,6 +81,22 @@ public sealed partial class MainPage : Page
                 FocusWhenReady(ManagePresetsModal.FocusConfirmDelete);
                 break;
         }
+    }
+
+    private async Task<bool> ConfirmDiscardChangesAsync()
+    {
+        var text = ViewModel.Text;
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            RequestedTheme = ViewModel.RequestedTheme,
+            Title = text.DiscardChangesTitle,
+            Content = text.DiscardChangesMessage,
+            PrimaryButtonText = text.Discard,
+            CloseButtonText = text.Cancel,
+            DefaultButton = ContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
     private void FocusWhenReady(Action focusAction)

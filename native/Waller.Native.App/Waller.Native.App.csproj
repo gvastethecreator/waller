@@ -30,6 +30,18 @@
     <AssemblyName>Waller</AssemblyName>
   </PropertyGroup>
 
+  <!--
+    Waller calls no Windows AI, ML (DirectML, ONNX Runtime), Search, or Widgets
+    APIs. The self-contained download leaves those Windows App SDK components out.
+  -->
+  <ItemGroup Condition="'$(WallerUnpackaged)' == 'true'">
+    <PackageReference Include="Microsoft.WindowsAppSDK.AI" Version="2.6.4" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.ML" Version="2.6.4" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.Windows.AI.MachineLearning" Version="2.4.89" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Search" Version="2.6.4" ExcludeAssets="all" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Widgets" Version="2.6.4" ExcludeAssets="all" />
+  </ItemGroup>
+
   <ItemGroup>
     <Content Include="Assets\SplashScreen.scale-200.png" />
     <Content Include="Assets\LockScreenLogo.scale-200.png" />

@@ -301,6 +301,40 @@ public sealed partial class CoreArchitectureTests
     }
 
     [Fact]
+    public async Task DesktopWallpaperApplier_KeepsSolidColorOnOtherMonitorsOfASolidDesktop()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"waller-solid-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            var path = Path.Combine(root, "render.png");
+            await File.WriteAllBytesAsync(path, [1, 2, 3]);
+            var writer = new AllCallsDesktopWallpaperWriter();
+            var reader = new FixedDesktopWallpaperReader(
+                WallpaperPlacement.Default,
+                WallpaperSource.FromSolidColor("#112233"),
+                [
+                    new DesktopWallpaperSnapshot("DISPLAY-1", new MonitorBounds(0, 0, 1920, 1080), null),
+                    new DesktopWallpaperSnapshot("DISPLAY-2", new MonitorBounds(1920, 0, 1920, 1080), ""),
+                    new DesktopWallpaperSnapshot("DISPLAY-3", new MonitorBounds(3840, 0, 1920, 1080), @"C:\photo.jpg"),
+                ]);
+            var monitor = new MonitorIdentity("DISPLAY-1", "Monitor 1", 1, 1920, 1080, 0, 0);
+
+            var result = await new DesktopWallpaperApplier(writer, reader)
+                .ApplyAsync(new RenderedWallpaper(monitor, path, 1920, 1080, DateTimeOffset.UtcNow));
+
+            Assert.True(result.Succeeded);
+            var solidPath = Path.Combine(root, "solid-112233.png");
+            Assert.Equal([("DISPLAY-2", solidPath), ("DISPLAY-1", path)], writer.Calls);
+            Assert.True(File.Exists(solidPath));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task WindowsMonitorDetector_UsesBackgroundSourceWhenMonitorWallpaperIsEmpty()
     {
         var detector = new WindowsMonitorDetector(new FixedDesktopWallpaperReader(
@@ -408,5 +442,13 @@ public sealed partial class CoreArchitectureTests
         var error = Assert.Throws<ArgumentNullException>(() => snapshot with { Bounds = bounds! });
 
         Assert.Equal("value", error.ParamName);
+    }
+
+    private sealed class AllCallsDesktopWallpaperWriter : IDesktopWallpaperWriter
+    {
+        public List<(string MonitorId, string Path)> Calls { get; } = [];
+
+        public void SetWallpaper(string monitorId, string wallpaperPath, DesktopWallpaperPosition position) =>
+            Calls.Add((monitorId, wallpaperPath));
     }
 }
