@@ -60,6 +60,8 @@ public sealed record ActiveSession
             Array.Empty<PresetAssignment>());
     }
 
+    public bool HasPendingChanges => Monitors.Any(monitor => monitor.HasPendingChange);
+
     public ActiveSession WithSavedPreset(PresetIdentity preset)
     {
         ArgumentNullException.ThrowIfNull(preset);

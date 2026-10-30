@@ -20,6 +20,8 @@
                     <SolidColorBrush x:Key="WallerPreviewLabelBrush" Color="#CC111111" />
                     <SolidColorBrush x:Key="WallerPreviewLabelTextBrush" Color="#FFFFFFFF" />
                     <SolidColorBrush x:Key="WallerStatusSuccessBrush" Color="#FF72D572" />
+                    <SolidColorBrush x:Key="WallerStatusPendingBrush" Color="#FFFFC83D" />
+                    <SolidColorBrush x:Key="WallerStatusErrorBrush" Color="#FFFF99A4" />
                     <LinearGradientBrush x:Key="WallerStageBrush" StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Color="#FF20242A" Offset="0" />
                         <GradientStop Color="#FF171C22" Offset="0.55" />
@@ -35,6 +37,8 @@
                     <SolidColorBrush x:Key="WallerPreviewLabelBrush" Color="#CC111111" />
                     <SolidColorBrush x:Key="WallerPreviewLabelTextBrush" Color="#FFFFFFFF" />
                     <SolidColorBrush x:Key="WallerStatusSuccessBrush" Color="#FF107C10" />
+                    <SolidColorBrush x:Key="WallerStatusPendingBrush" Color="#FF8A5300" />
+                    <SolidColorBrush x:Key="WallerStatusErrorBrush" Color="#FFC42B1C" />
                     <LinearGradientBrush x:Key="WallerStageBrush" StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Color="#FFF9FBFD" Offset="0" />
                         <GradientStop Color="#FFEEF5FB" Offset="0.55" />
@@ -50,9 +54,23 @@
                     <StaticResource x:Key="WallerPreviewLabelBrush" ResourceKey="SystemColorButtonFaceColorBrush" />
                     <StaticResource x:Key="WallerPreviewLabelTextBrush" ResourceKey="SystemColorButtonTextColorBrush" />
                     <StaticResource x:Key="WallerStatusSuccessBrush" ResourceKey="SystemColorHotlightColorBrush" />
+                    <StaticResource x:Key="WallerStatusPendingBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+                    <StaticResource x:Key="WallerStatusErrorBrush" ResourceKey="SystemColorHighlightColorBrush" />
                     <StaticResource x:Key="WallerStageBrush" ResourceKey="SystemColorWindowColorBrush" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
+            <Style x:Key="WallerStatusAppliedTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource WallerStatusSuccessBrush}" />
+            </Style>
+            <Style x:Key="WallerStatusPendingTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource WallerStatusPendingBrush}" />
+            </Style>
+            <Style x:Key="WallerStatusErrorTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource WallerStatusErrorBrush}" />
+            </Style>
+            <Style x:Key="WallerStatusCleanTextStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
             <Style x:Key="WallerButtonIconStyle" TargetType="FontIcon">
                 <Setter Property="FontSize" Value="14" />
             </Style>

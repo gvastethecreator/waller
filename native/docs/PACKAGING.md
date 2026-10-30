@@ -328,6 +328,11 @@ The unpackaged build has no package identity:
 - Start with Windows writes `HKCU\...\Run\Waller` (`"Waller.exe" --background`).
   The MSIX build uses the manifest `windows.startupTask` (`WallerStartup`).
 - One instance per user: a second launch opens the running Waller.
+- The Windows App SDK AI, ML (DirectML, ONNX Runtime), Search, and Widgets
+  packages are excluded (`ExcludeAssets="all"` under `WallerUnpackaged`).
+  Waller calls none of them. Measured on 1.0.0: installer 66.3 MB to 48.5 MB,
+  zip 94.9 MB to 70.4 MB, installed folder 235 MB to 176 MB. If a future
+  feature uses one of those APIs, remove its exclusion.
 
 ## Install / Uninstall
 

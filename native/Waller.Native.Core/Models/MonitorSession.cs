@@ -103,6 +103,28 @@ public sealed record MonitorSession
         };
     }
 
+    /// <summary>True when the wallpaper Waller would apply differs from the one on screen.</summary>
+    public bool HasPendingChange =>
+        LastAppliedAssignment is { } onScreen && onScreen != DesiredAssignment;
+
+    /// <summary>Goes back to the wallpaper on screen, dropping unapplied edits.</summary>
+    public MonitorSession WithDiscardedChanges()
+    {
+        if (LastAppliedAssignment is not { } onScreen
+            || (onScreen == DesiredAssignment && ApplyStatus is not (MonitorApplyStatus.Pending or MonitorApplyStatus.Error)))
+        {
+            return this;
+        }
+
+        return this with
+        {
+            DesiredAssignment = onScreen,
+            ApplyStatus = MonitorApplyStatus.Clean,
+            ApplyError = null,
+            HasUnsavedPresetChanges = false,
+        };
+    }
+
     public MonitorSession WithApplying()
     {
         return this with

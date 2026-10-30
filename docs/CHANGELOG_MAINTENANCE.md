@@ -2,6 +2,12 @@
 
 ## 2026-10-30
 
+- Current setup and Refresh ask before dropping unapplied edits; Current setup now returns each monitor to the wallpaper on screen.
+- Monitor status lines use colors for applied, pending, missing or error, and unchanged.
+- Added Apply this monitor to the edit panel.
+- On a solid-color desktop, applying some monitors gives the others a 1x1 file of the current color, so Windows does not fill them with the theme picture.
+- The installer and portable zip leave out the unused Windows App SDK AI, ML, Search, and Widgets parts (installer 66.3 MB to 48.5 MB).
+
 - Added Span placement, rotating Folder sources with a per-monitor schedule, drag and drop onto monitors, rendered previews with the display scale, Restore previous, Start with Windows, and a notification-area icon.
 - Added the direct-download release: an unpackaged per-user Inno Setup installer and a portable zip (`scripts\Invoke-Native.ps1 -Task Installer`).
 - Rendered wallpapers now keep only the newest earlier render per monitor, so rotation does not fill the disk.

@@ -29,6 +29,7 @@ internal static class MonitorRowNotificationGroups
         nameof(MonitorRowViewModel.SourcePreviewTextVisibility),
         nameof(MonitorRowViewModel.PlacementSummary),
         nameof(MonitorRowViewModel.StatusSummary),
+        nameof(MonitorRowViewModel.StatusTextStyle),
         nameof(MonitorRowViewModel.TopologyAccessibleName),
         nameof(MonitorRowViewModel.EditAccessibleName),
         nameof(MonitorRowViewModel.ApplyAccessibleName),

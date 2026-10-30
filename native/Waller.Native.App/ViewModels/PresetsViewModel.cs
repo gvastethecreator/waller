@@ -196,15 +196,43 @@ public sealed partial class PresetsViewModel : ObservableObject
         OnPropertyChanged(nameof(DeleteConfirmationVisibility));
     }
 
-    partial void OnSelectedPresetChanged(PresetMenuItem? value)
+    /// <summary>Asks before Current setup drops unapplied edits; set by the page that can show a dialog.</summary>
+    internal Func<Task<bool>>? ConfirmDiscardChanges { get; set; }
+
+    partial void OnSelectedPresetChanged(PresetMenuItem? oldValue, PresetMenuItem? newValue)
     {
-        if (value is null || isChangingSelection)
+        if (newValue is null || isChangingSelection)
         {
             return;
         }
 
         var loadVersion = ++selectionVersion;
-        selectionTask = LoadSelectedPresetAsync(value, loadVersion);
+        selectionTask = newValue.IsCurrentSetup && activeSession.HasPendingChanges && ConfirmDiscardChanges is { } confirm
+            ? ConfirmThenLoadAsync(confirm, oldValue, newValue, loadVersion)
+            : LoadSelectedPresetAsync(newValue, loadVersion);
+    }
+
+    private async Task ConfirmThenLoadAsync(
+        Func<Task<bool>> confirm,
+        PresetMenuItem? previous,
+        PresetMenuItem next,
+        int loadVersion)
+    {
+        if (await confirm())
+        {
+            await LoadSelectedPresetAsync(next, loadVersion);
+            return;
+        }
+
+        isChangingSelection = true;
+        try
+        {
+            SelectedPreset = previous;
+        }
+        finally
+        {
+            isChangingSelection = false;
+        }
     }
 
     partial void OnSelectedManagedPresetChanged(PresetMenuItem? value)

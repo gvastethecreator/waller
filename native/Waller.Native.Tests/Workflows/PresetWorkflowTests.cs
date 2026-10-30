@@ -72,6 +72,25 @@ public sealed class PresetWorkflowTests
             Assert.Equal(current.Monitors, selection.Session.Monitors);
             Assert.Null(selection.Session.BasedOnPreset);
             Assert.False(selection.Session.HasUnsavedPresetChanges);
+
+            var edited = CreateSession("#445566");
+            edited = edited with
+            {
+                Monitors =
+                [
+                    edited.Monitors[0].WithPendingAssignment(
+                        edited.Monitors[0].DesiredAssignment with { Source = WallpaperSource.FromSolidColor("#ffffff") },
+                        hasUnsavedPresetChanges: true),
+                ],
+            };
+            Assert.True(edited.HasPendingChanges);
+
+            var discarded = await workflow.SelectAsync(edited, presetId: null);
+
+            Assert.True(discarded.TryGetValue(out var currentSetup));
+            Assert.False(currentSetup.Session.HasPendingChanges);
+            Assert.Equal("#445566", currentSetup.Session.Monitors[0].DesiredAssignment.Source.ColorHex);
+            Assert.Equal(MonitorApplyStatus.Clean, currentSetup.Session.Monitors[0].ApplyStatus);
         }
         finally
         {

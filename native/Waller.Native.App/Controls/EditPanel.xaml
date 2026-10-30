@@ -50,8 +50,22 @@
                         Style="{StaticResource CaptionTextBlockStyle}" />
                 </StackPanel>
 
-                <Button
+                <StackPanel
                     Grid.Column="2"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center">
+                <Button
+                    Command="{Binding Apply.ApplyMonitorCommand, ElementName=Root}"
+                    CommandParameter="{Binding ViewModel.SelectedMonitor, ElementName=Root}"
+                    AutomationProperties.AutomationId="ApplyThisMonitorButton"
+                    AutomationProperties.Name="{Binding ViewModel.Text.ApplyThisMonitor, ElementName=Root}"
+                    IsEnabled="{Binding Apply.CanStartApply, ElementName=Root}"
+                    ToolTipService.ToolTip="{Binding ViewModel.Text.ApplyThisMonitor, ElementName=Root}"
+                    TabIndex="11">
+                    <controls:IconText Glyph="&#xE73E;" Text="{Binding ViewModel.Text.ApplyThisMonitor, ElementName=Root}" />
+                </Button>
+                <Button
                     VerticalAlignment="Center"
                     Command="{Binding ViewModel.ResetPositionCommand, ElementName=Root}"
                     AutomationProperties.AutomationId="ResetPositionButton"
@@ -61,6 +75,7 @@
                     TabIndex="10">
                     <controls:IconText Glyph="&#xE777;" Text="{Binding ViewModel.Text.ResetPosition, ElementName=Root}" />
                 </Button>
+                </StackPanel>
             </Grid>
 
             <Border

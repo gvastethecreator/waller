@@ -32,7 +32,10 @@ public sealed partial class MainPageViewModel
     [RelayCommand]
     private async Task Refresh()
     {
-        if (!CanStartApply)
+        if (!CanStartApply
+            || (activeSession.HasPendingChanges
+                && Presets.ConfirmDiscardChanges is { } confirm
+                && !await confirm()))
         {
             return;
         }

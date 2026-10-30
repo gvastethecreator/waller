@@ -25,6 +25,9 @@ It keeps one editable **Active Session**, lets every **Monitor** use its own **W
 - Drag an image or a folder from Explorer onto a monitor to use it.
 - Previews each monitor in its real desktop position, rendered by the same code as Apply, with the Windows display scale.
 - Rotates a folder per monitor on its own schedule (1 minute to 1 day).
+- Applies one monitor (Apply this monitor) or all of them. On a solid-color desktop, the other monitors keep their color instead of the Windows theme picture.
+- Colors each monitor's status: applied, pending, missing source or error, unchanged.
+- Current setup and Refresh drop unapplied edits after asking.
 - Saves, loads, renames, duplicates, and deletes local Presets.
 - Restore previous puts back the wallpapers that were on screen before the last Apply.
 - Starts with Windows (More > Start with Windows) and keeps rotating from the notification area.
@@ -54,7 +57,7 @@ Download the assets from the [latest release](https://github.com/gvastethecreato
 - **`Waller-<version>-Setup-x64.exe`**: per-user installer. It needs no administrator rights and installs to `%LOCALAPPDATA%\Programs\Waller`.
 - **`Waller-<version>-portable-x64.zip`**: extract it anywhere and run `Waller.exe`. Nothing is installed.
 
-Both need Windows 10 version 1809 or newer on x64. They carry .NET and the Windows App SDK, so nothing else is installed.
+Both need Windows 10 version 1809 or newer on x64. They carry .NET and the Windows App SDK (without its AI, ML, Search, and Widgets parts, which Waller does not use), so nothing else is installed.
 
 The installer and `Waller.exe` are **unsigned**. Windows SmartScreen may show "Windows protected your PC": select **More info**, then **Run anyway**. To check the download, compare its SHA-256 hash with `SHA256SUMS.txt` from the same release:
 
