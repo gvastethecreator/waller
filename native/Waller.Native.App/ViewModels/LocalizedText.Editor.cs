@@ -7,7 +7,7 @@ public sealed partial record LocalizedText
 {
     public string SelectedSourceWarning(WallpaperSource source) =>
         WallpaperSourceFiles.IsMissingImageFile(source)
-            ? $"{MissingSourcePrefix}: {source.ImagePath}"
+            ? $"{MissingSourcePrefix}: {source.ImagePath ?? source.FolderPath}"
             : string.Empty;
 
     public string ValidationMessage(ArgumentException error)
@@ -36,6 +36,7 @@ public sealed partial record LocalizedText
             WallpaperSourceKind.Empty => EmptySource,
             WallpaperSourceKind.Image => ImageSource,
             WallpaperSourceKind.SolidColor => ColorSource,
+            WallpaperSourceKind.Folder => FolderSource,
             _ => InvalidSourceKind(source),
         };
 

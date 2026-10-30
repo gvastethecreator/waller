@@ -8,7 +8,8 @@ internal static class ImageSourceDecoder
 {
     public static async Task<PixelBuffer> DecodeAsync(
         string? imagePath,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        double scale = 1)
     {
         if (!WallpaperSourcePath.IsExistingImagePath(imagePath))
         {
@@ -22,17 +23,23 @@ internal static class ImageSourceDecoder
 
         using var stream = await file.OpenReadAsync();
         var decoder = await BitmapDecoder.CreateAsync(stream);
+        var width = Math.Max(1, (int)Math.Round(decoder.PixelWidth * Math.Min(scale, 1)));
+        var height = Math.Max(1, (int)Math.Round(decoder.PixelHeight * Math.Min(scale, 1)));
+        var transform = new BitmapTransform
+        {
+            ScaledWidth = (uint)width,
+            ScaledHeight = (uint)height,
+            InterpolationMode = BitmapInterpolationMode.Fant,
+        };
         var pixelData = await decoder.GetPixelDataAsync(
             BitmapPixelFormat.Rgba8,
             BitmapAlphaMode.Ignore,
-            new BitmapTransform(),
+            transform,
             ExifOrientationMode.IgnoreExifOrientation,
             ColorManagementMode.DoNotColorManage);
         cancellationToken.ThrowIfCancellationRequested();
 
         var rgba = pixelData.DetachPixelData();
-        var width = checked((int)decoder.PixelWidth);
-        var height = checked((int)decoder.PixelHeight);
         var rgb = new byte[checked(width * height * 3)];
 
         for (var source = 0; source < rgba.Length; source += 4)

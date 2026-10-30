@@ -20,9 +20,14 @@ It keeps one editable **Active Session**, lets every **Monitor** use its own **W
 ## Current product
 
 - Detects connected monitors and their current wallpapers.
-- Supports local images, solid colors, and empty assignments.
-- Supports Cover, Contain, Stretch, Center, and Tile placement.
+- Supports local images, rotating image folders, solid colors, and empty assignments.
+- Supports Fill, Fit, Stretch, Center, Tile, and Span placement. Span stretches one image across every monitor set to Span.
+- Drag an image or a folder from Explorer onto a monitor to use it.
+- Previews each monitor in its real desktop position, rendered by the same code as Apply, with the Windows display scale.
+- Rotates a folder per monitor on its own schedule (1 minute to 1 day).
 - Saves, loads, renames, duplicates, and deletes local Presets.
+- Restore previous puts back the wallpapers that were on screen before the last Apply.
+- Starts with Windows (More > Start with Windows) and keeps rotating from the notification area.
 - Renders one shell-readable PNG per monitor before Apply.
 - Reports Apply progress and supports cancellation.
 - Provides an English UI, light/dark themes, keyboard access, and packaged launch diagnostics.
@@ -41,6 +46,28 @@ These captures use an isolated proof package with three fictional monitors and a
 | <img src="docs/assets/screenshots/preset-manager.png" alt="Waller Manage Presets modal over the monitor workspace" /> | <img src="docs/assets/screenshots/save-preset.png" alt="Waller Save as modal for naming a local wallpaper preset" /> |
 
 See [capture provenance](docs/assets/screenshots/README.md) for the isolation boundary and example-art source.
+
+## Install
+
+Download the assets from the [latest release](https://github.com/gvastethecreator/waller/releases/latest):
+
+- **`Waller-<version>-Setup-x64.exe`**: per-user installer. It needs no administrator rights and installs to `%LOCALAPPDATA%\Programs\Waller`.
+- **`Waller-<version>-portable-x64.zip`**: extract it anywhere and run `Waller.exe`. Nothing is installed.
+
+Both need Windows 10 version 1809 or newer on x64. They carry .NET and the Windows App SDK, so nothing else is installed.
+
+The installer and `Waller.exe` are **unsigned**. Windows SmartScreen may show "Windows protected your PC": select **More info**, then **Run anyway**. To check the download, compare its SHA-256 hash with `SHA256SUMS.txt` from the same release:
+
+```powershell
+Get-FileHash .\Waller-<version>-Setup-x64.exe -Algorithm SHA256
+```
+
+**Uninstall:** Settings > Apps > Installed apps > Waller > Uninstall. This also removes the Start with Windows entry. For the portable zip, turn off More > Start with Windows, quit Waller from its notification-area icon, and delete the folder. Presets and settings stay in `%LOCALAPPDATA%\Waller`; rendered wallpapers stay in `%USERPROFILE%\.waller
+endered`. Delete those folders to remove all Waller data.
+
+**Rotation and the tray:** while a monitor rotates a folder, closing the window keeps Waller running in the notification area. Select the icon to open Waller, or right-click it and select **Quit**. When Waller starts with Windows, it opens in the tray and resumes the last preset if that preset rotates a folder.
+
+To build both assets, run `powershell -ExecutionPolicy Bypass -File .\scripts\Invoke-Native.ps1 -Task Installer`. They are written to `nativertifacts\installer\`; the installer needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 ## Solution map
 
@@ -108,7 +135,8 @@ Microsoft Store preparation, Partner Center identity setup, `.msixupload` genera
 
 ## Local data
 
-- Presets and settings use package-local `LocalCache\Local\Waller` storage.
+- Presets and settings use package-local `LocalCache\Local\Waller` storage in the MSIX build, and `%LOCALAPPDATA%\Waller` in the installer and portable builds.
+- `restore-point.json` next to the presets keeps the wallpapers that were on screen before the last Apply.
 - Rendered wallpapers use `%USERPROFILE%\.waller\rendered` so the Windows shell can read them.
 - Repository cleanup and build commands do not migrate or delete user data.
 

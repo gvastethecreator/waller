@@ -8,6 +8,7 @@ using Waller.Native.Workflows.MonitorEditing;
 using Waller.Native.Workflows.Presets;
 using Waller.Native.Workflows.Settings;
 using Waller.Native.Workflows.Shell;
+using Waller.Native.Workflows.Slideshow;
 
 namespace Waller.Native.App.ViewModels;
 
@@ -18,6 +19,7 @@ public sealed partial class MainPageViewModel : ObservableObject
     private readonly MainPageLocalState localState;
     private readonly IShellWorkspace workspace;
     private readonly ShellStatusTextPresenter shellText;
+    private readonly RestorePointWorkflow restorePoints;
 
     internal MainPageViewModel(WallerAppServices services)
         : this(
@@ -29,6 +31,8 @@ public sealed partial class MainPageViewModel : ObservableObject
             services.MonitorEditor,
             services.Presets,
             services.UserSettings,
+            services.RestorePoints,
+            services.Slideshow,
             services.Workspace)
     {
     }
@@ -42,6 +46,8 @@ public sealed partial class MainPageViewModel : ObservableObject
         MonitorEditorWorkflow monitorEditorWorkflow,
         PresetWorkflow presetWorkflow,
         UserSettingsWorkflow userSettings,
+        RestorePointWorkflow restorePoints,
+        SlideshowWorkflow slideshow,
         IShellWorkspace workspace)
     {
         ArgumentNullException.ThrowIfNull(primaryMonitorDetector);
@@ -57,10 +63,13 @@ public sealed partial class MainPageViewModel : ObservableObject
         this.primaryMonitorDetector = primaryMonitorDetector;
         this.fallbackMonitorDetector = fallbackMonitorDetector;
         this.workspace = workspace;
+        this.restorePoints = restorePoints ?? throw new ArgumentNullException(nameof(restorePoints));
         localState = new MainPageLocalState(localData, userSettings);
         shellText = new ShellStatusTextPresenter(() => Text);
         Apply = new ApplyViewModel(
             applyWorkflow,
+            restorePoints,
+            slideshow,
             workspace,
             () => Text,
             status => StatusText = status,

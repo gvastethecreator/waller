@@ -22,6 +22,7 @@ internal static class MonitorRowsProjector
         var topology = MonitorStageLayout.Calculate(
             session.Monitors.Select(monitor => monitor.Monitor.Bounds).ToList());
 
+        var desktop = MonitorBounds.SpanArea(session.Monitors);
         monitors.Clear();
         foreach (var monitor in session.Monitors)
         {
@@ -32,7 +33,8 @@ internal static class MonitorRowsProjector
                 tile.Left,
                 tile.Top,
                 tile.Width,
-                tile.Height));
+                tile.Height,
+                desktop));
         }
 
         missingMonitors.Clear();

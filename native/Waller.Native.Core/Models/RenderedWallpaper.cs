@@ -39,16 +39,20 @@ public sealed record RenderedWallpaper
 
 public sealed record RenderRequest
 {
-    public RenderRequest(MonitorSnapshot monitor, PresetAssignment assignment)
+    public RenderRequest(MonitorSnapshot monitor, PresetAssignment assignment, MonitorBounds? desktop = null)
     {
         ArgumentNullException.ThrowIfNull(monitor);
         ArgumentNullException.ThrowIfNull(assignment);
 
         Monitor = monitor;
         Assignment = assignment;
+        Desktop = desktop;
     }
 
     public MonitorSnapshot Monitor { get; }
 
     public PresetAssignment Assignment { get; }
+
+    /// <summary>Union of the monitors set to Span; Span placement covers it with one image.</summary>
+    public MonitorBounds? Desktop { get; }
 }

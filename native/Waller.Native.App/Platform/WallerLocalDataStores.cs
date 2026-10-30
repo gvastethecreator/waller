@@ -10,16 +10,21 @@ internal sealed record WallerLocalDataStores
     public WallerLocalDataStores(
         PresetStore Presets,
         UserSettingsStore Settings,
-        RenderedWallpaperStore RenderedWallpapers)
+        RenderedWallpaperStore RenderedWallpapers,
+        RestorePointStore RestorePoint)
     {
         ArgumentNullException.ThrowIfNull(Presets);
         ArgumentNullException.ThrowIfNull(Settings);
         ArgumentNullException.ThrowIfNull(RenderedWallpapers);
+        ArgumentNullException.ThrowIfNull(RestorePoint);
 
         this.Presets = Presets;
         this.Settings = Settings;
         this.RenderedWallpapers = RenderedWallpapers;
+        this.RestorePoint = RestorePoint;
     }
+
+    public RestorePointStore RestorePoint { get; }
 
     public PresetStore Presets { get; }
 
@@ -39,6 +44,7 @@ internal sealed record WallerLocalDataStores
         return new(
             new PresetStore(layout.AppDataRoot),
             new UserSettingsStore(layout.AppDataRoot),
-            new RenderedWallpaperStore(layout.RenderedCacheRoot));
+            new RenderedWallpaperStore(layout.RenderedCacheRoot),
+            new RestorePointStore(layout.AppDataRoot));
     }
 }

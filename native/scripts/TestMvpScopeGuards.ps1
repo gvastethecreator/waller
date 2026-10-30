@@ -12,10 +12,7 @@ $blockedFeatures = @(
     "Import",
     "Export",
     "Plugin",
-    "DynamicWallpaper",
-    "Scheduler",
-    "ScheduledWallpaper",
-    "Tray"
+    "DynamicWallpaper"
 )
 $violations = @()
 
@@ -66,7 +63,7 @@ foreach ($path in $Paths) {
 }
 
 if ($violations.Count -gt 0) {
-    Write-Host "Blocked non-MVP feature hooks found; keep image editing, identify, logs, import/export, plugins, tray, and scheduling out of MVP:" -ForegroundColor Red
+    Write-Host "Blocked non-MVP feature hooks found; keep image editing, identify, logs, import/export, and plugins out of scope:" -ForegroundColor Red
     foreach ($violation in $violations) {
         Write-Host " - $violation" -ForegroundColor Red
     }

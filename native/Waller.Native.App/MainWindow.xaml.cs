@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Windowing;
+using Waller.Native.App.Platform;
 using Waller.Native.Core.Settings;
 using Waller.Native.Workflows.Settings;
 using Waller.Native.Workflows.Windowing;
@@ -18,9 +19,14 @@ namespace Waller.Native.App;
 /// </summary>
 public sealed partial class MainWindow : Window
 {
+    private static readonly string IconPath = Path.Combine(AppContext.BaseDirectory, @"Assets\AppIcon.ico");
+
     private readonly WindowPlacementWorkflow windowPlacement;
     private Task? closeTask;
     private bool destroyRequested;
+    private bool quitRequested;
+    private MainPage? page;
+    private TrayIcon? trayIcon;
 
     internal MainWindow(WindowPlacementWorkflow windowPlacement)
     {
@@ -31,7 +37,7 @@ public sealed partial class MainWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
 
-        AppWindow.SetIcon("Assets/AppIcon.ico");
+        AppWindow.SetIcon(IconPath);
 
         AppWindow.Closing += OnAppWindowClosing;
     }
@@ -45,8 +51,28 @@ public sealed partial class MainWindow : Window
         }
 
         RootFrame.Content = page;
+        this.page = page;
         page.RequestedThemeChanged += OnRequestedThemeChanged;
         ApplyWindowTheme(page.ViewModel.RequestedTheme);
+        trayIcon = new TrayIcon(
+            WinRT.Interop.WindowNative.GetWindowHandle(this),
+            IconPath,
+            "Waller",
+            ShowFromTray,
+            Quit,
+            () => (page.ViewModel.Text.OpenWaller, page.ViewModel.Text.Quit));
+    }
+
+    internal void ShowFromTray()
+    {
+        AppWindow.Show();
+        Activate();
+    }
+
+    private void Quit()
+    {
+        quitRequested = true;
+        Close();
     }
 
     private void OnRequestedThemeChanged(ElementTheme theme) =>
@@ -90,6 +116,17 @@ public sealed partial class MainWindow : Window
             new WindowWorkArea(workArea.X, workArea.Y, workArea.Width, workArea.Height),
             cancellationToken);
 
+        // The saved position may sit on another monitor; size the window for that monitor's work area.
+        var savedArea = DisplayArea
+            .GetFromPoint(new PointInt32(placement.X, placement.Y), DisplayAreaFallback.Nearest)
+            .WorkArea;
+        if (savedArea != workArea)
+        {
+            placement = await windowPlacement.RestoreAsync(
+                new WindowWorkArea(savedArea.X, savedArea.Y, savedArea.Width, savedArea.Height),
+                cancellationToken);
+        }
+
         AppWindow.Resize(new SizeInt32(placement.Width, placement.Height));
         AppWindow.Move(new PointInt32(placement.X, placement.Y));
     }
@@ -98,6 +135,15 @@ public sealed partial class MainWindow : Window
     {
         if (destroyRequested)
         {
+            return;
+        }
+
+        if (!quitRequested && page?.ViewModel.Apply.IsSlideshowRunning == true)
+        {
+            // Rotation needs a running process: closing hides Waller to the tray instead.
+            args.Cancel = true;
+            page.ViewModel.StatusText = page.ViewModel.Text.SlideshowRunningInTray;
+            sender.Hide();
             return;
         }
 
@@ -115,6 +161,7 @@ public sealed partial class MainWindow : Window
 
         if (result.Succeeded || result.Error == UserSettingsUpdateError.LocalStorageUnavailable)
         {
+            trayIcon?.Dispose();
             destroyRequested = true;
             AppWindow.Destroy();
             Application.Current.Exit();

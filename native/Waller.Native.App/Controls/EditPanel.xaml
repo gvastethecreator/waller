@@ -184,6 +184,48 @@
                     Grid.Column="1"
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="1,0,0,0">
+                    <Grid>
+                    <StackPanel
+                        Margin="20,10"
+                        Spacing="8"
+                        Visibility="{Binding ViewModel.FolderSourceEditorVisibility, ElementName=Root}">
+                        <TextBlock
+                            Text="{Binding ViewModel.Text.FolderSource, ElementName=Root}"
+                            Style="{StaticResource BodyStrongTextBlockStyle}" />
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox
+                                AutomationProperties.AutomationId="FolderPathTextBox"
+                                AutomationProperties.Name="{Binding ViewModel.Text.FolderPath, ElementName=Root}"
+                                IsEnabled="{Binding ViewModel.CanEditMonitorAssignment, ElementName=Root}"
+                                PlaceholderText="{Binding ViewModel.Text.FolderPath, ElementName=Root}"
+                                Text="{Binding ViewModel.EditFolderPath, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                TabIndex="3" />
+                            <Button
+                                Grid.Column="1"
+                                Command="{Binding ViewModel.ChooseFolderCommand, ElementName=Root}"
+                                AutomationProperties.AutomationId="ChooseFolderButton"
+                                AutomationProperties.Name="{Binding ViewModel.Text.ChooseFolder, ElementName=Root}"
+                                IsEnabled="{Binding ViewModel.CanEditMonitorAssignment, ElementName=Root}"
+                                ToolTipService.ToolTip="{Binding ViewModel.Text.ChooseFolder, ElementName=Root}"
+                                TabIndex="4">
+                                <FontIcon Glyph="&#xE838;" />
+                            </Button>
+                        </Grid>
+                        <ComboBox
+                            HorizontalAlignment="Stretch"
+                            AutomationProperties.AutomationId="IntervalComboBox"
+                            AutomationProperties.Name="{Binding ViewModel.Text.ChangeEvery, ElementName=Root}"
+                            DisplayMemberPath="DisplayName"
+                            Header="{Binding ViewModel.Text.ChangeEvery, ElementName=Root}"
+                            IsEnabled="{Binding ViewModel.CanEditMonitorAssignment, ElementName=Root}"
+                            ItemsSource="{Binding ViewModel.IntervalOptions, ElementName=Root}"
+                            SelectedItem="{Binding ViewModel.SelectedIntervalOption, ElementName=Root, Mode=TwoWay}"
+                            TabIndex="5" />
+                    </StackPanel>
                     <StackPanel
                         Margin="20,10"
                         Spacing="8"
@@ -230,6 +272,7 @@
                                 TabIndex="4" />
                         </Expander>
                     </StackPanel>
+                    </Grid>
                 </Border>
 
                 <Border

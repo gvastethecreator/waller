@@ -31,8 +31,25 @@ internal static class LocalizedOptionCatalog
     {
         var localizedText = RequireText(text);
 
-        return Enum.GetValues<WallpaperSourceKind>()
+        WallpaperSourceKind[] order =
+        [
+            WallpaperSourceKind.Image,
+            WallpaperSourceKind.Folder,
+            WallpaperSourceKind.SolidColor,
+            WallpaperSourceKind.Empty,
+        ];
+        return order
             .Select(source => new OptionItem<WallpaperSourceKind>(source, localizedText.SourceKind(source)))
+            .ToArray();
+    }
+
+    public static IReadOnlyList<OptionItem<int>> IntervalOptions(LocalizedText text)
+    {
+        var localizedText = RequireText(text);
+
+        int[] minutes = [1, 5, 15, 30, 60, 180, 720, 1440];
+        return minutes
+            .Select(interval => new OptionItem<int>(interval, localizedText.Interval(interval)))
             .ToArray();
     }
 

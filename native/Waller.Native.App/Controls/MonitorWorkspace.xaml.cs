@@ -33,4 +33,10 @@ public sealed partial class MonitorWorkspace : UserControl
             AutomationProperties.SetName(args.ItemContainer, monitor.TopologyAccessibleName);
         }
     }
+
+    private void OnMonitorDragOver(object sender, DragEventArgs args) =>
+        MonitorDropTarget.DragOver(args, ViewModel);
+
+    private async void OnMonitorDrop(object sender, DragEventArgs args) =>
+        await MonitorDropTarget.DropAsync(sender, args, ViewModel);
 }

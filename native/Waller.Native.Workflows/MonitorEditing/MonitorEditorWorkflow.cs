@@ -107,6 +107,13 @@ public sealed class MonitorEditorWorkflow
             nameof(draft.SourceKind),
             "Unknown monitor editor source kind.");
 
+        if (draft.SourceKind == WallpaperSourceKind.Folder)
+        {
+            return string.IsNullOrWhiteSpace(draft.FolderPath)
+                ? new SourceResult(string.Empty)
+                : new SourceResult(WallpaperSource.FromFolder(draft.FolderPath, draft.IntervalMinutes));
+        }
+
         if (draft.SourceKind != WallpaperSourceKind.Image)
         {
             return new SourceResult(draft.SourceKind switch

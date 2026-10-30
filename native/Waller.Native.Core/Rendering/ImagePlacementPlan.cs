@@ -50,7 +50,8 @@ internal sealed record ImagePlacementPlan
         int sourceHeight,
         int targetWidth,
         int targetHeight,
-        WallpaperPlacement placement)
+        WallpaperPlacement placement,
+        SpanArea? span = null)
     {
         ArgumentNullException.ThrowIfNull(placement);
 
@@ -63,6 +64,23 @@ internal sealed record ImagePlacementPlan
             placement.FitMode,
             nameof(placement.FitMode),
             "Unknown image placement fit mode.");
+        if (fitMode == WallpaperFitMode.Span)
+        {
+            // Span covers the whole desktop with one image; this monitor shows its own slice of it.
+            var area = span ?? new SpanArea(targetWidth, targetHeight, 0, 0);
+            var desktopPlan = Create(
+                sourceWidth,
+                sourceHeight,
+                area.Width,
+                area.Height,
+                placement with { FitMode = WallpaperFitMode.Cover });
+            return desktopPlan with
+            {
+                OriginX = desktopPlan.OriginX - area.OffsetX,
+                OriginY = desktopPlan.OriginY - area.OffsetY,
+            };
+        }
+
         if (fitMode == WallpaperFitMode.Tile)
         {
             return new ImagePlacementPlan(
@@ -183,5 +201,21 @@ internal sealed record ImagePlacementPlan
             range * clampedOffset / 200d,
             MidpointRounding.AwayFromZero);
         return Math.Clamp(anchoredOrigin + nudge, lowerBound, upperBound);
+    }
+}
+
+/// <summary>The desktop rectangle a Span image covers and this monitor's offset inside it.</summary>
+internal sealed record SpanArea(int Width, int Height, int OffsetX, int OffsetY)
+{
+    public static SpanArea? For(MonitorBounds monitor, MonitorBounds? desktop, double scale = 1)
+    {
+        ArgumentNullException.ThrowIfNull(monitor);
+        return desktop is null
+            ? null
+            : new SpanArea(
+                Math.Max(1, (int)Math.Round(desktop.Width * scale)),
+                Math.Max(1, (int)Math.Round(desktop.Height * scale)),
+                (int)Math.Round((monitor.X - desktop.X) * scale),
+                (int)Math.Round((monitor.Y - desktop.Y) * scale));
     }
 }

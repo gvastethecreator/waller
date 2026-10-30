@@ -7,6 +7,7 @@ public enum WallpaperFitMode
     Stretch,
     Center,
     Tile,
+    Span,
 }
 
 public enum WallpaperAnchor

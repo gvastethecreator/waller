@@ -43,4 +43,24 @@ public sealed record MonitorBounds
     public int Right => X + Width;
 
     public int Bottom => Y + Height;
+
+    /// <summary>The rectangle a Span image covers: every monitor set to Span, side by side.</summary>
+    public static MonitorBounds? SpanArea(IEnumerable<MonitorSession> monitors) =>
+        Union(monitors
+            .Where(monitor => monitor.DesiredAssignment.Placement.FitMode == WallpaperFitMode.Span)
+            .Select(monitor => monitor.Monitor.Bounds));
+
+    public static MonitorBounds? Union(IEnumerable<MonitorBounds> bounds)
+    {
+        ArgumentNullException.ThrowIfNull(bounds);
+        var list = bounds.ToList();
+        if (list.Count == 0)
+        {
+            return null;
+        }
+
+        var left = list.Min(item => item.X);
+        var top = list.Min(item => item.Y);
+        return new MonitorBounds(left, top, list.Max(item => item.Right) - left, list.Max(item => item.Bottom) - top);
+    }
 }

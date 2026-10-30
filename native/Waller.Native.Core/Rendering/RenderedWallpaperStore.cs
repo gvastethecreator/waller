@@ -36,7 +36,29 @@ public sealed class RenderedWallpaperStore(string rootDirectory)
     {
         var fileName = RenderedWallpaperFileNames.Create(monitorKey, DateTimeOffset.UtcNow);
         EnsureRenderedDirectory();
+        PruneOlderRenders(monitorKey);
         return Path.Combine(RenderedDirectory, fileName);
+    }
+
+    /// <summary>
+    /// Keeps only the newest earlier render of this monitor, so the new render plus the one
+    /// Windows may still show (and Restore previous may need) survive; rotation stays bounded.
+    /// </summary>
+    private void PruneOlderRenders(string monitorKey)
+    {
+        try
+        {
+            var older = Directory.EnumerateFiles(RenderedDirectory, RenderedWallpaperFileNames.SearchPattern(monitorKey))
+                .Order(StringComparer.Ordinal)
+                .SkipLast(1);
+            foreach (var file in older)
+            {
+                LocalDataFile.TryDeleteIfExists(file);
+            }
+        }
+        catch (Exception error) when (LocalDataFileSystemErrors.IsRecoverable(error))
+        {
+        }
     }
 
     public RenderedCacheClearResult Clear()
@@ -94,6 +116,12 @@ internal static class RenderedWallpaperFileNames
         var safePrefix = SafePrefix(key);
         var hash = ShortHash(key);
         return $"{safePrefix}_{hash}_{createdAt:yyyyMMddHHmmssfff}.png";
+    }
+
+    public static string SearchPattern(string monitorKey)
+    {
+        var key = MonitorKeys.Require(monitorKey, nameof(monitorKey));
+        return $"{SafePrefix(key)}_{ShortHash(key)}_*.png";
     }
 
     public static bool IsCacheFile(string path)

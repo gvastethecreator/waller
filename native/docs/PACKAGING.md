@@ -301,6 +301,34 @@ In restricted sandbox mode, Release restore may fail with `NU1301` socket
 permission errors. Run the same command outside the restricted sandbox when
 validating package output.
 
+## Direct Download (Installer and Portable Zip)
+
+Waller ships outside the Store as an unpackaged, self-contained x64 build:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\BuildInstaller.ps1
+```
+
+The script publishes `Waller.Native.App` with `-p:WallerUnpackaged=true`
+(`WindowsPackageType=None`, Windows App SDK and .NET in the folder, `Waller.exe`),
+zips it, compiles `installer\waller.iss` with Inno Setup 6, and writes
+`SHA256SUMS.txt`. Output: `artifacts\installer\`. Use `-SkipInstaller` without
+Inno Setup. The version comes from `Package.appxmanifest`.
+
+Why this and not a sideloaded MSIX: an MSIX installs only when its signing
+certificate is trusted, which means importing a certificate into
+`LocalMachine\TrustedPeople` as administrator. An unsigned per-user installer
+asks for no rights and no certificate; SmartScreen shows one "More info >
+Run anyway" prompt. The MSIX path stays for the Store, where Microsoft signs
+the package.
+
+The unpackaged build has no package identity:
+
+- Data lives in `%LOCALAPPDATA%\Waller` instead of the package `LocalCache`.
+- Start with Windows writes `HKCU\...\Run\Waller` (`"Waller.exe" --background`).
+  The MSIX build uses the manifest `windows.startupTask` (`WallerStartup`).
+- One instance per user: a second launch opens the running Waller.
+
 ## Install / Uninstall
 
 Install preflight without install:

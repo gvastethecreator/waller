@@ -22,4 +22,10 @@ public sealed partial class TopologyStrip : UserControl
         get => (MainPageViewModel?)GetValue(ViewModelProperty);
         set => SetValue(ViewModelProperty, value);
     }
+
+    private void OnMonitorDragOver(object sender, DragEventArgs args) =>
+        MonitorDropTarget.DragOver(args, ViewModel);
+
+    private async void OnMonitorDrop(object sender, DragEventArgs args) =>
+        await MonitorDropTarget.DropAsync(sender, args, ViewModel);
 }

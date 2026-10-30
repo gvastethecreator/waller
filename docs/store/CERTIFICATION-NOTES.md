@@ -39,6 +39,9 @@ The app is fully testable with one monitor. A multi-monitor machine provides the
 - Rendered PNG files are written under `%USERPROFILE%\.waller\rendered` so the Windows wallpaper shell can read them.
 - Waller is not designed to upload images, paths, presets, monitor information, or settings.
 - Core wallpaper functionality does not require network access.
+- A monitor can rotate the images of a user-selected folder on a schedule. While a rotation runs, closing the window keeps Waller in the notification area; right-click the icon and select Quit to exit.
+- Start with Windows is off by default. The user turns it on from More > Start with Windows; it uses the manifest `windows.startupTask` and starts Waller hidden in the notification area.
+- Before each Apply, Waller saves the wallpapers on screen to `restore-point.json` in package-local data; More > Restore previous applies them again.
 
 ### Save versus Apply
 

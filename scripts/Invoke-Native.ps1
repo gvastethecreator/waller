@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("Verify", "Run", "Release", "Package")]
+    [ValidateSet("Verify", "Run", "Release", "Package", "Installer")]
     [string]$Task = "Verify",
     [ValidateSet("x64", "x86", "ARM64")]
     [string]$Platform = "x64",
@@ -63,6 +63,9 @@ try {
         "Package" {
             $taskArgs += @("-Platform", $Platform)
             $scriptPath = Join-Path $nativeRoot "scripts\PackageDevMsix.ps1"
+        }
+        "Installer" {
+            $scriptPath = Join-Path $nativeRoot "scripts\BuildInstaller.ps1"
         }
     }
 

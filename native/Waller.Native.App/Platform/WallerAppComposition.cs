@@ -8,22 +8,36 @@ using Waller.Native.Workflows.MonitorEditing;
 using Waller.Native.Workflows.Presets;
 using Waller.Native.Workflows.Settings;
 using Waller.Native.Workflows.Shell;
+using Waller.Native.Workflows.Slideshow;
 using Waller.Native.Workflows.Windowing;
 
 namespace Waller.Native.App.Platform;
 
 internal sealed class WallerAppComposition
 {
-    private WallerAppComposition(MainWindow window)
+    private static readonly TimeSpan SlideshowCheckInterval = TimeSpan.FromSeconds(30);
+
+    private WallerAppComposition(
+        MainWindow window,
+        bool startsInTray,
+        Microsoft.UI.Dispatching.DispatcherQueueTimer slideshowTimer)
     {
         Window = window;
+        StartsInTray = startsInTray;
+        SlideshowTimer = slideshowTimer;
     }
 
     public MainWindow Window { get; }
 
+    /// <summary>Launched by Start with Windows: stay hidden in the tray.</summary>
+    public bool StartsInTray { get; }
+
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer SlideshowTimer { get; }
+
     public static async Task<WallerAppComposition> CreateAsync(
         CancellationToken cancellationToken = default)
     {
+        var startInTray = StartupRegistration.LaunchedAtStartup;
         var localData = WallerLocalDataStores.CreateDefault();
         var userSettings = new UserSettingsWorkflow(localData.Settings);
         var presets = new PresetWorkflow(localData.Presets);
@@ -42,12 +56,24 @@ internal sealed class WallerAppComposition
             new MonitorEditorWorkflow(),
             presets,
             userSettings,
+            new RestorePointWorkflow(localData.RestorePoint),
+            new SlideshowWorkflow(),
             workspace);
         var viewModel = new MainPageViewModel(services);
         var page = new MainPage(viewModel);
         window.Attach(page);
         await window.RestorePlacementAsync(cancellationToken);
+        if (startInTray)
+        {
+            // The page never loads while hidden, so start the session here for the slideshow.
+            await viewModel.InitializeAsync();
+        }
 
-        return new WallerAppComposition(window);
+        var slideshowTimer = window.DispatcherQueue.CreateTimer();
+        slideshowTimer.Interval = SlideshowCheckInterval;
+        slideshowTimer.Tick += async (_, _) => await viewModel.Apply.AdvanceSlideshowAsync(DateTimeOffset.UtcNow);
+        slideshowTimer.Start();
+
+        return new WallerAppComposition(window, startInTray, slideshowTimer);
     }
 }

@@ -35,6 +35,47 @@ public sealed partial class MonitorEditorViewModel
     }
 
     [RelayCommand]
+    private async Task ChooseFolder()
+    {
+        if (!workspace.CanUseShellCommands)
+        {
+            return;
+        }
+
+        var folder = await imageFilePicker.PickFolderPathAsync();
+        if (!string.IsNullOrWhiteSpace(folder))
+        {
+            EditFolderPath = folder;
+        }
+    }
+
+    /// <summary>Makes a file or folder dropped on a monitor its wallpaper source.</summary>
+    public void DropPath(MonitorRowViewModel monitor, string? path)
+    {
+        ArgumentNullException.ThrowIfNull(monitor);
+        if (!CanEditMonitorAssignment || string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        SelectedMonitor = monitor;
+        if (Directory.Exists(path))
+        {
+            EditFolderPath = path;
+            EditSourceKind = WallpaperSourceKind.Folder;
+            return;
+        }
+
+        var result = MonitorSourceSelectionFactory.FromPickedImage(path, editText);
+        if (result.Selection is not null)
+        {
+            ApplySourceSelection(result.Selection);
+        }
+
+        setStatus(result.StatusText);
+    }
+
+    [RelayCommand]
     private void SelectColorSwatch(ColorSwatchOption? swatch)
     {
         if (!CanEditMonitorAssignment || swatch is null)
@@ -108,7 +149,9 @@ public sealed partial class MonitorEditorViewModel
                 EditFitMode,
                 EditAnchor,
                 EditOffsetXPercent,
-                EditOffsetYPercent));
+                EditOffsetYPercent,
+                EditFolderPath,
+                EditIntervalMinutes));
 
         ApplyUpdateOutcome(result, SelectedMonitor.DisplayName);
     }
@@ -187,6 +230,8 @@ public sealed partial class MonitorEditorViewModel
 
     private void RefreshEditorOptions()
     {
+        OptionItems.Replace(IntervalOptions, LocalizedOptionCatalog.IntervalOptions(Text));
+        SelectedIntervalOption = OptionItems.Select(IntervalOptions, EditIntervalMinutes);
         ApplyEditorOptionSelection(LocalizedOptionSelections.RefreshEditor(
             SourceOptions,
             FitOptions,

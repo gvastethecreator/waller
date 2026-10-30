@@ -18,6 +18,18 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!--
+    Direct-download build (per-user installer and portable zip): no package
+    identity, Windows App SDK and .NET carried in the folder. The Store keeps
+    the MSIX build above. scripts\BuildInstaller.ps1 sets WallerUnpackaged.
+  -->
+  <PropertyGroup Condition="'$(WallerUnpackaged)' == 'true'">
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <AssemblyName>Waller</AssemblyName>
+  </PropertyGroup>
+
   <ItemGroup>
     <Content Include="Assets\SplashScreen.scale-200.png" />
     <Content Include="Assets\LockScreenLogo.scale-200.png" />
@@ -26,7 +38,7 @@
     <Content Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png" />
     <Content Include="Assets\Square44x44Logo.targetsize-48_altform-lightunplated.png" />
     <Content Include="Assets\StoreLogo.png" />
-    <Content Include="Assets\AppIcon.ico" />
+    <Content Include="Assets\AppIcon.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\Wide310x150Logo.scale-200.png" />
   </ItemGroup>
 
