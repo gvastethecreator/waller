@@ -25,8 +25,8 @@ namespace WinUIProof
     {
         private MainPage CreateView()
         {
-            if (Scenario is not ("default" or "workspace"))
-                throw new ArgumentException("Use workspace.");
+            if (Scenario is not ("default" or "workspace" or "settings" or "save-as" or "presets" or "presets-empty" or "delete"))
+                throw new ArgumentException($"Unknown scenario: {Scenario}");
 
             var data = WallerLocalDataStores.Create(DataDirectory);
             var devices = new SampleDesktop();
@@ -40,7 +40,9 @@ namespace WinUIProof
                 new SlideshowWorkflow(), workspace);
             model.UseSampleSession();
             var page = new MainPage(model);
-            PrepareAsync = page.PrepareWorkspaceAsync;
+            PrepareAsync = () => page.PrepareWorkspaceAsync(Scenario);
+            if (Scenario is "workspace" or "default")
+                BeginMotion = () => model.Editor.SelectedMonitor = model.Monitors[1];
             return page;
         }
     }
@@ -69,8 +71,11 @@ namespace Waller.Native.App
 {
     public sealed partial class MainPage
     {
-        internal async Task PrepareWorkspaceAsync()
+        internal async Task PrepareWorkspaceAsync(string scenario)
         {
+            // Modal focus handlers can show the hidden window.
+            ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            ViewModel.Presets.PropertyChanged -= OnPresetsPropertyChanged;
             await ViewModel.InitializeAsync();
             if (ViewModel.Monitors.Count != 2)
                 throw new InvalidOperationException("The sample monitors did not load.");
@@ -80,14 +85,48 @@ namespace Waller.Native.App
             // Hidden windows have no scrolling viewport to realize virtualized rows.
             var workspace = ((Grid)Content).Children.OfType<MonitorWorkspace>().Single();
             var list = (ListView)workspace.FindName("MonitorList");
+            await ShowRowsAsync(list, ViewModel.Monitors.Count);
+
+            var presets = ViewModel.Presets;
+            if (scenario == "settings")
+                ViewModel.OpenSettingsCommand.Execute(null);
+            if (scenario is "save-as" or "presets" or "delete")
+            {
+                presets.SaveAsCommand.Execute(null);
+                presets.SaveAsPresetNameDraft = "Studio";
+                if (scenario != "save-as")
+                    await presets.ConfirmSaveAsCommand.ExecuteAsync(null);
+            }
+            if (scenario is "presets" or "presets-empty" or "delete")
+            {
+                await presets.ManagePresetsCommand.ExecuteAsync(null);
+                if (scenario != "presets-empty")
+                    await ShowRowsAsync((ListView)ManagePresetsModal.FindName("ManagePresetList"), 1);
+                if (scenario == "delete")
+                    presets.RequestDeleteManagedPresetCommand.Execute(null);
+            }
+            bool ready = scenario switch
+            {
+                "save-as" => presets.IsSaveAsOpen,
+                "settings" => ViewModel.IsSettingsOpen,
+                "presets" or "presets-empty" => presets.IsManagePresetsOpen,
+                "delete" => presets.IsDeleteConfirmationOpen,
+                _ => !ViewModel.IsAnyModalOpen
+            };
+            if (!ready) throw new InvalidOperationException($"Failed to open {scenario}.");
+            UpdateLayout();
+        }
+
+        private async Task ShowRowsAsync(ListView list, int count)
+        {
             list.ItemContainerTransitions = [];
             list.ItemsPanel = (ItemsPanelTemplate)XamlReader.Load(
                 """<ItemsPanelTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"><StackPanel/></ItemsPanelTemplate>""");
             await Task.Yield();
             UpdateLayout();
-            for (int index = 0; index < ViewModel.Monitors.Count; index++)
+            for (int index = 0; index < count; index++)
                 if (list.ContainerFromIndex(index) is not ListViewItem { ActualHeight: > 0 })
-                    throw new InvalidOperationException($"Monitor row {index} was not rendered.");
+                    throw new InvalidOperationException($"List row {index} was not rendered.");
         }
     }
 }
