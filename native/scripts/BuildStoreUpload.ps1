@@ -229,12 +229,20 @@ try {
         '/p:AppxBundle=Always',
         "/p:AppxBundlePlatforms=$Platform",
         '/p:AppxPackageSigningEnabled=true',
-        '/p:PackageCertificateThumbprint=',
-        "/p:PackageCertificateKeyFile=$($certificateState.path)",
-        "/p:PackageCertificatePassword=$($certificateState.password)",
         '/verbosity:minimal',
         '/nologo'
     )
+
+    # MSBuild cannot import a password-protected PFX; the generated certificate is already in the user store.
+    if ($temporaryCertificate) {
+        $arguments += "/p:PackageCertificateThumbprint=$($certificateState.thumbprint)"
+        $arguments += '/p:PackageCertificateKeyFile='
+    }
+    else {
+        $arguments += '/p:PackageCertificateThumbprint='
+        $arguments += "/p:PackageCertificateKeyFile=$($certificateState.path)"
+        $arguments += "/p:PackageCertificatePassword=$($certificateState.password)"
+    }
 
     Assert-Command 'Build Waller Store upload' { & $msbuild @arguments }
 
