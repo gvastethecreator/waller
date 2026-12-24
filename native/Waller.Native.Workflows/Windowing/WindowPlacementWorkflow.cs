@@ -26,6 +26,22 @@ public sealed class WindowPlacementWorkflow
             workArea.Height);
     }
 
+    /// <summary>Resolves placement against the work area chosen for the saved position, if there is one.</summary>
+    public async Task<WindowPlacement> RestoreAsync(
+        Func<int?, int?, WindowWorkArea> workAreaFor,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(workAreaFor);
+        var settings = await userSettings.LoadAsync(cancellationToken).ConfigureAwait(true);
+        var workArea = workAreaFor(settings.WindowX, settings.WindowY);
+        return WindowPlacementPolicy.Resolve(
+            settings,
+            workArea.X,
+            workArea.Y,
+            workArea.Width,
+            workArea.Height);
+    }
+
     public Task<UserSettingsUpdateResult> SaveAsync(
         WindowPlacement placement,
         CancellationToken cancellationToken = default)

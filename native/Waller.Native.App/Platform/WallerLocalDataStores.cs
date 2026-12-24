@@ -1,6 +1,7 @@
 using Waller.Native.Core.Presets;
 using Waller.Native.Core.Rendering;
 using Waller.Native.Core.Settings;
+using Waller.Native.Core.Windows;
 using Waller.Native.Workflows.Storage;
 
 namespace Waller.Native.App.Platform;
@@ -44,7 +45,7 @@ internal sealed record WallerLocalDataStores
         return new(
             new PresetStore(layout.AppDataRoot),
             new UserSettingsStore(layout.AppDataRoot),
-            new RenderedWallpaperStore(layout.RenderedCacheRoot),
+            new RenderedWallpaperStore(layout.RenderedCacheRoot, DesktopWallpaperFiles.TryReadInUse),
             new RestorePointStore(layout.AppDataRoot));
     }
 }
