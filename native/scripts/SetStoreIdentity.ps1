@@ -154,6 +154,8 @@ Write-Host "Package SID (verification only): $PackageSid"
 Write-Host "Store ID: $StoreId"
 
 if (Test-Path -LiteralPath $readinessScript) {
+    # A script that ends without 'exit' leaves $LASTEXITCODE unset, which StrictMode rejects.
+    $global:LASTEXITCODE = 0
     & $readinessScript -RequireReservedIdentity
     if ($LASTEXITCODE -ne 0) {
         throw 'Store identity was written, but the readiness gate failed.'
