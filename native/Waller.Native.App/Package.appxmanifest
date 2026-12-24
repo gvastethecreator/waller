@@ -45,7 +45,7 @@
       <Extensions>
         <uap5:Extension
           Category="windows.startupTask"
-          Executable="$targetnametoken$.exe"
+          Executable="Waller.Native.App.exe"
           EntryPoint="Windows.FullTrustApplication">
           <uap5:StartupTask TaskId="WallerStartup" Enabled="false" DisplayName="Waller" />
         </uap5:Extension>

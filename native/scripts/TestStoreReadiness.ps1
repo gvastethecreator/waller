@@ -119,6 +119,8 @@ Add-Check -Name 'Stable application ID' -Passed ($null -ne $applicationNode) -De
 $capabilities = @($manifest.SelectNodes('/f:Package/f:Capabilities/*', $ns))
 Add-Check -Name 'No capability beyond runFullTrust' -Passed ($capabilities.Count -eq 1) -Details "declared: $(($capabilities | ForEach-Object { $_.GetAttribute('Name') }) -join ', ')"
 Add-Check -Name 'runFullTrust declaration' -Passed ($null -ne $fullTrustNode) -Details 'desktop wallpaper operations require the declared restricted capability and Partner Center explanation'
+$startupNode = $manifest.SelectSingleNode('//*[local-name()="Extension" and @Category="windows.startupTask"]')
+Add-Check -Name 'Startup task executable is literal' -Passed ($null -ne $startupNode -and $startupNode.GetAttribute('Executable') -eq 'Waller.Native.App.exe') -Details 'MSBuild does not substitute $targetnametoken$ inside extensions, so MakeAppx rejects the package'
 
 if ($applicationNode) {
     Add-Check -Name 'Packaged classic runtime' -Passed ($applicationNode.GetAttribute('RuntimeBehavior', 'http://schemas.microsoft.com/appx/manifest/uap/windows10/10') -eq 'packagedClassicApp') -Details 'uap10:RuntimeBehavior must be packagedClassicApp'
