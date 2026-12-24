@@ -1,6 +1,6 @@
 # Waller Privacy Policy
 
-**Effective date:** August 17, 2026  
+**Effective date:** December 24, 2026  
 **Publisher:** To be completed with the verified Microsoft Store publisher name before submission
 
 Waller is a local-first Windows wallpaper manager for multi-monitor setups. It lets users choose local images or colors, arrange wallpaper placement per monitor, save presets, render wallpaper files, and apply them through Windows desktop APIs.
@@ -42,6 +42,10 @@ The installer and portable builds have no package identity. They store presets a
 
 Before each Apply, Waller saves the wallpapers that were on screen in `restore-point.json` next to the presets, so Restore previous can put them back.
 
+If the settings file cannot be read, Waller copies it to `settings.json.bak` in the same folder before it writes new settings.
+
+Waller changes the Windows desktop wallpaper and wallpaper position only when you use Apply or Restore previous, or when a folder you applied or resumed rotates.
+
 Local records may contain image paths, monitor assignments, placement choices, preset names, and application preferences. Users should avoid using sensitive information in preset names or file paths if those names may later appear in screenshots or support material.
 
 ## 3. Network activity and transmission
@@ -82,7 +86,11 @@ Waller keeps local settings and presets until the user removes them or Windows r
 
 Rendered files may remain in `%USERPROFILE%\.waller\rendered` so Windows can continue using the applied wallpaper and so updates do not unexpectedly break the current desktop. Users can delete unused rendered files when they are no longer referenced by Windows.
 
-Uninstall behavior must be reviewed for each release. Waller must not silently delete original user-selected images. Original files remain owned and controlled by the user.
+Settings > Clear cache removes rendered files that Windows is not showing.
+
+Uninstalling the Microsoft Store package removes its package-local presets and settings and its startup entry. Uninstalling the installer build removes its program files and Start with Windows entry, and keeps `%LOCALAPPDATA%\Waller`. Neither uninstall deletes `%USERPROFILE%\.waller\rendered` or changes the current wallpaper, so the desktop does not break. Delete those folders yourself to remove all Waller data.
+
+Waller never deletes original user-selected images. Original files remain owned and controlled by the user.
 
 ## 8. Security
 
@@ -100,7 +108,7 @@ This policy may be updated if Waller changes its storage, network, telemetry, wa
 
 ## 11. Contact
 
-Privacy and support questions can be submitted through the public project channels without including confidential images, private file paths, or other sensitive content.
+Privacy and support questions can be submitted at <https://github.com/gvastethecreator/waller/issues>. Do not include confidential images, private file paths, or other sensitive content.
 
 Repository: `gvastethecreator/waller`
 
@@ -108,7 +116,7 @@ Repository: `gvastethecreator/waller`
 
 # Política de Privacidad de Waller
 
-**Fecha de vigencia:** 17 de agosto de 2026  
+**Fecha de vigencia:** 24 de diciembre de 2026  
 **Publicador:** debe completarse con el nombre verificado de Microsoft Store antes de la submission
 
 Waller es un gestor local de fondos de pantalla para configuraciones de múltiples monitores en Windows. Permite seleccionar imágenes locales o colores, configurar la colocación por monitor, guardar presets, renderizar archivos y aplicarlos mediante APIs de escritorio de Windows.
@@ -121,7 +129,7 @@ Waller puede consultar en el dispositivo:
 
 - identificadores, límites, orientación y topología de monitores conectados;
 - la ruta del fondo actual informada por Windows para cada monitor;
-- imágenes locales seleccionadas explícitamente por el usuario;
+- imágenes locales seleccionadas explícitamente por el usuario y las imágenes de las carpetas que elija para rotación;
 - colores y opciones de colocación;
 - nombres y configuración de presets;
 - ajustes como idioma y apariencia;
@@ -145,6 +153,14 @@ Los PNG renderizados se guardan en una ubicación del perfil que puede leer el s
 ```
 
 Esta ubicación es necesaria para que las APIs de fondos de Windows lean los resultados fuera del almacenamiento virtualizado del paquete.
+
+Las versiones con instalador y portátil no tienen identidad de paquete. Guardan presets y ajustes en `%LOCALAPPDATA%\Waller`. Cuando el usuario activa Iniciar con Windows, agregan un valor `Waller` en `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`; desactivarlo o desinstalar lo elimina.
+
+Antes de cada Apply, Waller guarda los fondos que estaban en pantalla en `restore-point.json`, junto a los presets, para que Restore previous pueda recuperarlos.
+
+Si el archivo de ajustes no se puede leer, Waller lo copia a `settings.json.bak` en la misma carpeta antes de escribir ajustes nuevos.
+
+Waller cambia el fondo de escritorio y su posición solo cuando se usa Apply o Restore previous, o cuando rota una carpeta aplicada o reanudada.
 
 Los registros locales pueden contener rutas de imágenes, asignaciones de monitores, colocación, nombres de presets y preferencias. Se recomienda evitar información sensible en nombres de presets o rutas si luego pueden aparecer en capturas o material de soporte.
 
@@ -186,7 +202,11 @@ Waller conserva presets y ajustes hasta que el usuario los elimina o Windows rem
 
 Los archivos renderizados pueden permanecer en `%USERPROFILE%\.waller\rendered` para que Windows continúe usando el fondo aplicado y una actualización no rompa el escritorio actual. El usuario puede eliminar resultados que ya no estén referenciados.
 
-El comportamiento de desinstalación debe revisarse en cada release. Waller no debe borrar silenciosamente las imágenes originales seleccionadas por el usuario.
+Ajustes > Clear cache borra los archivos renderizados que Windows no está mostrando.
+
+Desinstalar el paquete de Microsoft Store elimina sus presets y ajustes locales del paquete y su entrada de inicio. Desinstalar la versión con instalador elimina los archivos del programa y la entrada de Iniciar con Windows, y conserva `%LOCALAPPDATA%\Waller`. Ninguna desinstalación borra `%USERPROFILE%\.waller\rendered` ni cambia el fondo actual, para que el escritorio no quede roto. Borra esas carpetas para eliminar todos los datos de Waller.
+
+Waller nunca borra las imágenes originales seleccionadas por el usuario.
 
 ## 8. Seguridad
 
@@ -204,6 +224,6 @@ Esta política puede actualizarse si cambian el almacenamiento, red, telemetría
 
 ## 11. Contacto
 
-Las consultas de privacidad y soporte pueden enviarse por los canales públicos del proyecto sin incluir imágenes confidenciales, rutas privadas ni otro contenido sensible.
+Las consultas de privacidad y soporte pueden enviarse en <https://github.com/gvastethecreator/waller/issues>. No incluyas imágenes confidenciales, rutas privadas ni otro contenido sensible.
 
 Repositorio: `gvastethecreator/waller`

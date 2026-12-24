@@ -12,7 +12,8 @@
   "store": {
     "productId": null,
     "deepLink": null,
-    "webStoreUrl": null
+    "webStoreUrl": null,
+    "lastSubmittedVersion": null
   },
   "developmentIdentity": {
     "name": "1EB1FFC3-B778-402F-85FA-F6C6BF1EA9A4",
