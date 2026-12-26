@@ -152,7 +152,6 @@ See [`PRIVACY.md`](./PRIVACY.md) for the public data-access and retention policy
 - [`native/docs/TESTING.md`](./native/docs/TESTING.md) — verification and smoke
 - [`native/docs/PACKAGING.md`](./native/docs/PACKAGING.md) — packaging and install policy
 - [`docs/store/README.md`](./docs/store/README.md) — Microsoft Store submission
-- [`docs/CHANGELOG_MAINTENANCE.md`](./docs/CHANGELOG_MAINTENANCE.md) — maintenance history
 - [`PRIVACY.md`](./PRIVACY.md) — privacy policy
 
 ## Support

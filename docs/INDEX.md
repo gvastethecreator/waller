@@ -9,7 +9,6 @@ Waller's product is the WinUI 3 solution under `native/`.
 - [`../CONTRIBUTING.md`](../CONTRIBUTING.md) — contribution and verification workflow
 - [`../SECURITY.md`](../SECURITY.md) — trust boundary and vulnerability reporting
 - [`../PRIVACY.md`](../PRIVACY.md) — privacy policy
-- [`CHANGELOG_MAINTENANCE.md`](./CHANGELOG_MAINTENANCE.md) — maintenance history
 
 ## Native product
 
