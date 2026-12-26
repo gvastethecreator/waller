@@ -13,6 +13,11 @@ param(
     [Parameter()]
     [switch] $SkipVerification,
 
+    # CI only: while the Partner Center identity is pending, build the same upload with the
+    # development identity so the package path stays verified. Such a build is not submittable.
+    [Parameter()]
+    [switch] $AllowPendingIdentity,
+
     [Parameter()]
     [string] $PackageCertificateKeyFile = $env:WALLER_STORE_CERTIFICATE_PATH,
 
@@ -142,9 +147,20 @@ function New-TemporaryStoreCertificate {
     }
 }
 
-& $readinessScript -RequireReservedIdentity
+$identityMetadataPath = Join-Path $repoRoot 'docs\store\store-identity.json'
+$identityMetadata = Get-Content -LiteralPath $identityMetadataPath -Raw | ConvertFrom-Json
+$submittable = $identityMetadata.reservationStatus -eq 'reserved'
+
+# A script that ends without 'exit' leaves $LASTEXITCODE unset, which StrictMode rejects.
+$global:LASTEXITCODE = 0
+if ($submittable -or -not $AllowPendingIdentity) {
+    & $readinessScript -RequireReservedIdentity
+}
+else {
+    & $readinessScript
+}
 if ($LASTEXITCODE -ne 0) {
-    throw 'The reserved Partner Center identity is required before building a Store upload.'
+    throw 'Store readiness failed. A submittable upload requires the reserved Partner Center identity.'
 }
 
 [xml] $manifest = Read-WallerPackageManifest -ManifestPath $manifestPath
@@ -213,12 +229,20 @@ try {
         '/p:AppxBundle=Always',
         "/p:AppxBundlePlatforms=$Platform",
         '/p:AppxPackageSigningEnabled=true',
-        '/p:PackageCertificateThumbprint=',
-        "/p:PackageCertificateKeyFile=$($certificateState.path)",
-        "/p:PackageCertificatePassword=$($certificateState.password)",
         '/verbosity:minimal',
         '/nologo'
     )
+
+    # MSBuild cannot import a password-protected PFX; the generated certificate is already in the user store.
+    if ($temporaryCertificate) {
+        $arguments += "/p:PackageCertificateThumbprint=$($certificateState.thumbprint)"
+        $arguments += '/p:PackageCertificateKeyFile='
+    }
+    else {
+        $arguments += '/p:PackageCertificateThumbprint='
+        $arguments += "/p:PackageCertificateKeyFile=$($certificateState.path)"
+        $arguments += "/p:PackageCertificatePassword=$($certificateState.password)"
+    }
 
     Assert-Command 'Build Waller Store upload' { & $msbuild @arguments }
 
@@ -240,15 +264,15 @@ try {
         throw 'Unable to resolve the source commit.'
     }
 
-    $identityMetadata = Get-Content -LiteralPath (Join-Path $repoRoot 'docs\store\store-identity.json') -Raw | ConvertFrom-Json
     $evidence = [ordered]@{
         schema = 'waller.store-build.v1'
         generatedAt = [DateTimeOffset]::UtcNow.ToString('O')
         sourceCommit = $sourceCommit
+        submittable = $submittable
         packageName = $packageName
         packageVersion = $packageVersion
         publisher = $publisher
-        publisherDisplayName = [string] $identityMetadata.packageIdentity.publisherDisplayName
+        publisherDisplayName = [string] $manifest.Package.Properties.PublisherDisplayName
         storeId = [string] $identityMetadata.store.productId
         platform = $Platform
         configuration = $Configuration
@@ -268,8 +292,19 @@ try {
     $evidencePath = Join-Path $OutputDirectory 'store-build-manifest.json'
     $evidence | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $evidencePath -Encoding utf8
 
+    $global:LASTEXITCODE = 0
+    & (Join-Path $PSScriptRoot 'InspectStoreUpload.ps1') -UploadPath $upload.FullName
+    if ($LASTEXITCODE -ne 0) {
+        throw 'The built Store upload failed inspection.'
+    }
+
     Write-Host ''
-    Write-Host 'WALLER STORE UPLOAD READY FOR REVIEW' -ForegroundColor Green
+    if ($submittable) {
+        Write-Host 'WALLER STORE UPLOAD READY FOR REVIEW' -ForegroundColor Green
+    }
+    else {
+        Write-Host 'PACKAGE PATH VERIFIED WITH THE DEVELOPMENT IDENTITY - DO NOT SUBMIT THIS UPLOAD' -ForegroundColor Yellow
+    }
     Write-Host "Upload: $($upload.FullName)"
     Write-Host "SHA-256: $($evidence.artifact.sha256)"
     Write-Host "Evidence: $evidencePath"

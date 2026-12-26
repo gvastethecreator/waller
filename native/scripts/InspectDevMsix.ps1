@@ -1,6 +1,6 @@
 param(
     [string]$PackagePath = ".\artifacts\packages\Waller-dev-x64.msix",
-    [string]$ExpectedPublisher = "CN=Waller",
+    [string]$ExpectedPublisher,
     [string]$ExpectedDisplayName = "Waller",
     [switch]$SkipTrustCheck
 )
@@ -12,6 +12,11 @@ $nativeRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $nativeRoot
 try {
     . .\scripts\PackageManifest.ps1
+
+    if (-not $ExpectedPublisher) {
+        [xml]$source = Read-WallerPackageManifest -ManifestPath ".\Waller.Native.App\Package.appxmanifest"
+        $ExpectedPublisher = $source.Package.Identity.Publisher
+    }
 
     [xml]$manifest = Read-WallerMsixManifest -PackagePath $PackagePath
 

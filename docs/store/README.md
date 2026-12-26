@@ -72,6 +72,16 @@ Generate a Store upload candidate after reservation:
 powershell -ExecutionPolicy Bypass -File .\native\scripts\BuildStoreUpload.ps1 -Platform x64
 ```
 
+`BuildStoreUpload.ps1` runs `InspectStoreUpload.ps1` on its output. The inspection opens the upload and checks identity, version, `Windows.Desktop` 10.0.17763.0, that `runFullTrust` is the only capability, the language, the disabled startup task, the unplated icons, `resources.pri`, and that no private key is inside.
+
+While the identity is pending, the `Store readiness` workflow builds and inspects the same upload on every pull request:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\native\scripts\BuildStoreUpload.ps1 -Platform x64 -AllowPendingIdentity
+```
+
+That output carries the development identity and is marked `submittable=false`. Never upload it. The workflow also rehearses `SetStoreIdentity.ps1` with synthetic values on a throwaway checkout, which it discards before building.
+
 The build path uses a short-lived self-signed certificate only to construct and test the Store upload. It is not a public code-signing credential. Microsoft Store replaces MSIX/AppX signatures after certification.
 
 ## Partner Center submission checklist
@@ -93,7 +103,7 @@ A manual hold allows certification to finish without immediately exposing a list
 Recommended first-release values:
 
 - Primary category: Personalization or Utilities & tools, based on the current Partner Center taxonomy.
-- Privacy policy URL: a stable public rendering of [`../../PRIVACY.md`](../../PRIVACY.md).
+- Privacy policy URL: <https://github.com/gvastethecreator/waller/blob/main/PRIVACY.md> (the URL the app's Settings links to).
 - Website: public project/product page.
 - Support: issue tracker, support page, or monitored email.
 - Display mode: no immersive/XR declarations.
@@ -163,6 +173,10 @@ major.minor.build.revision
 
 Rules:
 
+- the Store requires `major` above 0 and reserves `revision`, which must be 0;
+- a Store version can never go down: after a submission is published, record it in `store.lastSubmittedVersion` in `store-identity.json`, and `TestStoreReadiness.ps1` rejects anything not above it;
+- `Package.appxmanifest`, the project `Version`, `app.manifest`, and `installer\waller.iss` must agree;
+
 - every component must be numeric and between 0 and 65535;
 - no SemVer suffix belongs in `Identity.Version`;
 - package name and publisher must remain stable across updates;
@@ -173,8 +187,10 @@ Rules:
 Use the existing version script:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\native\scripts\SetPackageVersion.ps1 -Version 1.0.1.0
+powershell -ExecutionPolicy Bypass -File .\native\scripts\SetPackageVersion.ps1 -Version 1.2.0.0
 ```
+
+The script changes only the package manifest. Update the other three files to match.
 
 ## Required lifecycle qualification
 
@@ -186,7 +202,10 @@ powershell -ExecutionPolicy Bypass -File .\native\scripts\SetPackageVersion.ps1 
 | Multiple monitors | Each monitor can use an independent source and placement |
 | Local image | Preview/render/apply use the selected file without modifying it |
 | Solid color | Render and Apply succeed |
-| Placement modes | Cover, Contain, Stretch, Center, and Tile behave correctly |
+| Placement modes | Fill, Fit, Stretch, Center, Tile, and Span behave correctly |
+| Folder rotation | The folder rotates on schedule, also from the notification area |
+| Start with Windows | Off by default; when on, Waller starts in the tray after sign-in |
+| Restore previous | The wallpapers shown before the last Apply return |
 | Save versus Apply | Save persists a preset; Apply changes Windows; actions remain independent |
 | Cancellation | Apply cancellation leaves the app and wallpapers in a coherent state |
 | Upgrade | Presets and settings remain intact |

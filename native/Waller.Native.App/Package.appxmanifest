@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
-  xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
   xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
@@ -11,9 +10,7 @@
   <Identity
     Name="1EB1FFC3-B778-402F-85FA-F6C6BF1EA9A4"
     Publisher="CN=Waller"
-    Version="1.0.0.0" />
-
-  <mp:PhoneIdentity PhoneProductId="1EB1FFC3-B778-402F-85FA-F6C6BF1EA9A4" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
+    Version="1.1.0.0" />
 
   <Properties>
     <DisplayName>Waller</DisplayName>
@@ -26,7 +23,7 @@
   </Dependencies>
 
   <Resources>
-    <Resource Language="x-generate" />
+    <Resource Language="en-US" />
   </Resources>
 
   <Applications>
@@ -48,7 +45,7 @@
       <Extensions>
         <uap5:Extension
           Category="windows.startupTask"
-          Executable="$targetnametoken$.exe"
+          Executable="Waller.Native.App.exe"
           EntryPoint="Windows.FullTrustApplication">
           <uap5:StartupTask TaskId="WallerStartup" Enabled="false" DisplayName="Waller" />
         </uap5:Extension>

@@ -35,6 +35,11 @@ internal static class MonitorDropTarget
             var items = await args.DataView.GetStorageItemsAsync();
             viewModel.Editor.DropPath(monitor, items.FirstOrDefault()?.Path);
         }
+        catch (Exception)
+        {
+            // Drag sources can withdraw or deny the item (COMException, access denied).
+            viewModel.ReportUnexpectedError();
+        }
         finally
         {
             deferral.Complete();

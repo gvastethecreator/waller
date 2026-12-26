@@ -1,9 +1,11 @@
+using System.Globalization;
+
 namespace Waller.Native.Core.Presets;
 
 public static class PresetNames
 {
     public static string DefaultName(DateTimeOffset createdAt) =>
-        $"Preset {createdAt:yyyy-MM-dd HH.mm}";
+        string.Create(CultureInfo.InvariantCulture, $"Preset {createdAt:yyyy-MM-dd HH.mm}");
 
     public static string Validate(string name) => Validate(name, nameof(name));
 

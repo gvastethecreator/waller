@@ -66,12 +66,29 @@ internal sealed class WallerAppComposition
         if (startInTray)
         {
             // The page never loads while hidden, so start the session here for the slideshow.
-            await viewModel.InitializeAsync();
+            try
+            {
+                await viewModel.InitializeAsync();
+            }
+            catch (Exception)
+            {
+                viewModel.ReportInitializationFailure();
+            }
         }
 
         var slideshowTimer = window.DispatcherQueue.CreateTimer();
         slideshowTimer.Interval = SlideshowCheckInterval;
-        slideshowTimer.Tick += async (_, _) => await viewModel.Apply.AdvanceSlideshowAsync(DateTimeOffset.UtcNow);
+        slideshowTimer.Tick += async (_, _) =>
+        {
+            try
+            {
+                await viewModel.Apply.AdvanceSlideshowAsync(DateTimeOffset.UtcNow);
+            }
+            catch (Exception)
+            {
+                viewModel.ReportUnexpectedError();
+            }
+        };
         slideshowTimer.Start();
 
         return new WallerAppComposition(window, startInTray, slideshowTimer);

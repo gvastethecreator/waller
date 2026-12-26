@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Waller.Native.Core.Models;
@@ -26,7 +27,9 @@ public sealed record RenderedCacheClearResult
     public bool HasFailures => Failed > 0;
 }
 
-public sealed class RenderedWallpaperStore(string rootDirectory)
+public sealed class RenderedWallpaperStore(
+    string rootDirectory,
+    Func<IReadOnlyCollection<string>?>? readFilesInUse = null)
 {
     public string RenderedDirectory { get; } = Path.Combine(
         LocalDataRootDirectory.RequireFullyQualified(rootDirectory),
@@ -50,7 +53,14 @@ public sealed class RenderedWallpaperStore(string rootDirectory)
         {
             var older = Directory.EnumerateFiles(RenderedDirectory, RenderedWallpaperFileNames.SearchPattern(monitorKey))
                 .Order(StringComparer.Ordinal)
-                .SkipLast(1);
+                .SkipLast(1)
+                .ToList();
+            if (older.Count > 0)
+            {
+                var inUse = readFilesInUse?.Invoke();
+                older.RemoveAll(file => inUse?.Contains(file) == true);
+            }
+
             foreach (var file in older)
             {
                 LocalDataFile.TryDeleteIfExists(file);
@@ -73,7 +83,16 @@ public sealed class RenderedWallpaperStore(string rootDirectory)
             return RenderedCacheClearResult.Empty;
         }
 
-        return ClearFiles(Directory.EnumerateFiles(RenderedDirectory));
+        if (readFilesInUse is null)
+        {
+            return ClearFiles(Directory.EnumerateFiles(RenderedDirectory));
+        }
+
+        // Deleting the file Windows is showing would leave a broken desktop, so keep it,
+        // and delete nothing when Windows cannot say which files those are.
+        return readFilesInUse() is { } inUse
+            ? ClearFiles(Directory.EnumerateFiles(RenderedDirectory).Where(file => !inUse.Contains(file)))
+            : RenderedCacheClearResult.Failure();
     }
 
     internal static RenderedCacheClearResult ClearFiles(IEnumerable<string> files)
@@ -115,7 +134,7 @@ internal static class RenderedWallpaperFileNames
         var key = MonitorKeys.Require(monitorKey, nameof(monitorKey));
         var safePrefix = SafePrefix(key);
         var hash = ShortHash(key);
-        return $"{safePrefix}_{hash}_{createdAt:yyyyMMddHHmmssfff}.png";
+        return string.Create(CultureInfo.InvariantCulture, $"{safePrefix}_{hash}_{createdAt:yyyyMMddHHmmssfff}.png");
     }
 
     public static string SearchPattern(string monitorKey)

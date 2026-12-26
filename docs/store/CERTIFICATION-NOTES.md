@@ -22,20 +22,21 @@ The **Apply** action changes the certification machine's current desktop wallpap
 2. Launch **Waller** from the Start menu.
 3. Confirm connected monitors are detected.
 4. Select one monitor.
-5. Choose a local image or solid color.
-6. Change placement between Cover, Contain, Stretch, Center, or Tile.
+5. Choose a local image, image folder, or solid color.
+6. Change placement between Fill, Fit, Stretch, Center, Tile, or Span.
 7. Use **Save** to create a preset. Saving does not change the desktop.
 8. Use **Apply** to render and apply the active session. Applying changes Windows wallpaper assignments.
 9. Open preset management and verify load, rename, duplicate, and delete behavior.
-10. Confirm the English UI.
+10. Use More > Restore previous to put back the wallpapers shown before the last Apply.
+11. Open Settings and check the version, privacy policy, and support links.
 
 The app is fully testable with one monitor. A multi-monitor machine provides the most complete validation because each display can use an independent source and placement.
 
 ### File and data behavior
 
-- Waller reads only local image files explicitly selected by the user and current wallpaper paths reported by Windows.
+- Waller reads the local image files the user selects, the images inside folders the user selects, and current wallpaper paths reported by Windows.
 - Original selected images are not modified or deleted.
-- Presets and settings are stored in package-local application data.
+- Presets and settings are stored in package-local application data. An unreadable settings file is copied to `settings.json.bak` before new settings are written.
 - Rendered PNG files are written under `%USERPROFILE%\.waller\rendered` so the Windows wallpaper shell can read them.
 - Waller is not designed to upload images, paths, presets, monitor information, or settings.
 - Core wallpaper functionality does not require network access.
@@ -62,9 +63,9 @@ The Store build relies on Microsoft Store for package updates. Package name and 
 
 ### Support and privacy
 
-- Privacy policy: `[PUBLIC PRIVACY POLICY URL]`
-- Product website: `[PUBLIC PRODUCT URL]`
-- Support: `[PUBLIC SUPPORT URL OR EMAIL]`
+- Privacy policy: <https://github.com/gvastethecreator/waller/blob/main/PRIVACY.md>
+- Product website: <https://gvastethecreator.github.io/waller/>
+- Support: <https://github.com/gvastethecreator/waller/issues>
 
 ## Restricted capability: `runFullTrust`
 
@@ -95,4 +96,4 @@ Confirm Apply completed, the selected monitor assignment is not empty, and the s
 
 ### Rendered files remain after uninstall or update
 
-Rendered wallpaper files may be preserved under `%USERPROFILE%\.waller\rendered` so an applied desktop does not immediately lose its referenced image. Original user-selected images are never deleted by Waller.
+Rendered wallpaper files are preserved under `%USERPROFILE%\.waller\rendered` so an applied desktop does not lose its referenced image. Uninstall removes the package-local data and startup task and does not change the current wallpaper. Original user-selected images are never deleted by Waller.

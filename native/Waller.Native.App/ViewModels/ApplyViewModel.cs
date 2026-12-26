@@ -70,7 +70,7 @@ public sealed partial class ApplyViewModel : ObservableObject
 
         foreach (var monitorKey in slideshow.DueMonitorKeys(workspace.ActiveSession, now))
         {
-            await RunAsync(ApplyWorkflowRequest.MonitorReadySource(monitorKey), captureRestorePoint: false);
+            await RunAsync(ApplyWorkflowRequest.MonitorRotation(monitorKey), captureRestorePoint: false);
         }
     }
 
