@@ -2,6 +2,8 @@
 
 Waller is a Windows-only WinUI 3 application. Keep changes aligned with the native product under `native/`.
 
+Contributions use [GPL-3.0](LICENSE) with the [Windows App SDK additional permission](COPYRIGHT.md).
+
 ## Before you start
 
 - Read [`README.md`](./README.md), [`AGENTS.md`](./AGENTS.md), [`docs/INDEX.md`](./docs/INDEX.md), and [`native/README.md`](./native/README.md).

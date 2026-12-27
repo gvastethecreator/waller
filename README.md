@@ -10,7 +10,7 @@
   <a href="https://gvastethecreator.github.io/waller/"><img alt="Project site" src="https://shieldcn.dev/badge/site-pages-c4512d.svg?logo=githubpages&variant=branded&size=xs" /></a>
   <a href="https://dotnet.microsoft.com/"><img alt=".NET 10" src="https://shieldcn.dev/badge/.NET-10-512bd4.svg?logo=dotnet&variant=branded&size=xs" /></a>
   <a href="https://github.com/gvastethecreator/waller/stargazers"><img alt="GitHub stars" src="https://shieldcn.dev/github/stars/gvastethecreator/waller.svg?variant=secondary&size=xs" /></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://shieldcn.dev/github/license/gvastethecreator/waller.svg?variant=secondary&size=xs" /></a>
+  <a href="LICENSE"><img alt="GPL-3.0 license" src="https://shieldcn.dev/github/license/gvastethecreator/waller.svg?variant=secondary&size=xs" /></a>
 </p>
 
 Waller is a native Windows wallpaper manager for multi-monitor setups. The product is the WinUI 3 application under `native/`, built with C# and .NET 10.
@@ -160,4 +160,4 @@ If Waller improves your multi-monitor setup, you can [sponsor continued developm
 
 ## License
 
-MIT
+[GPL-3.0](LICENSE), with a permission for the Windows App SDK in [COPYRIGHT.md](COPYRIGHT.md).
