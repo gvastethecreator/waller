@@ -116,7 +116,11 @@ $fullTrustNode = $manifest.SelectSingleNode('/f:Package/f:Capabilities/rescap:Ca
 
 Add-Check -Name 'Manifest Identity node' -Passed ($null -ne $identityNode) -Details 'Package.appxmanifest must contain Package/Identity'
 Add-Check -Name 'Stable application ID' -Passed ($null -ne $applicationNode) -Details 'Application Id must remain App so the AUMID suffix remains !App'
+$capabilities = @($manifest.SelectNodes('/f:Package/f:Capabilities/*', $ns))
+Add-Check -Name 'No capability beyond runFullTrust' -Passed ($capabilities.Count -eq 1) -Details "declared: $(($capabilities | ForEach-Object { $_.GetAttribute('Name') }) -join ', ')"
 Add-Check -Name 'runFullTrust declaration' -Passed ($null -ne $fullTrustNode) -Details 'desktop wallpaper operations require the declared restricted capability and Partner Center explanation'
+$startupNode = $manifest.SelectSingleNode('//*[local-name()="Extension" and @Category="windows.startupTask"]')
+Add-Check -Name 'Startup task executable is literal' -Passed ($null -ne $startupNode -and $startupNode.GetAttribute('Executable') -eq 'Waller.Native.App.exe') -Details 'MSBuild does not substitute $targetnametoken$ inside extensions, so MakeAppx rejects the package'
 
 if ($applicationNode) {
     Add-Check -Name 'Packaged classic runtime' -Passed ($applicationNode.GetAttribute('RuntimeBehavior', 'http://schemas.microsoft.com/appx/manifest/uap/windows10/10') -eq 'packagedClassicApp') -Details 'uap10:RuntimeBehavior must be packagedClassicApp'
@@ -145,6 +149,25 @@ if ($identityNode) {
         }
     }
     Add-Check -Name 'MSIX version' -Passed $validVersion -Details "'$versionText' must contain four numeric components from 0 through 65535"
+
+    if ($validVersion) {
+        Add-Check -Name 'Store version major is above zero' -Passed ([int] $parts[0] -gt 0) -Details "Partner Center rejects a leading 0: '$versionText'"
+        Add-Check -Name 'Store version revision is zero' -Passed ($parts[3] -eq '0') -Details "the fourth component is reserved for the Store: '$versionText'"
+
+        $shortVersion = $parts[0..2] -join '.'
+        [xml] $project = Get-Content -LiteralPath (Join-Path $packageRoot 'Waller.Native.App.csproj') -Raw
+        $projectVersion = $project.SelectSingleNode('/Project/PropertyGroup/Version')
+        Add-Check -Name 'Project version matches package' -Passed ($null -ne $projectVersion -and $projectVersion.InnerText -eq $shortVersion) -Details "Waller.Native.App.csproj <Version> must be $shortVersion"
+        [xml] $appManifest = Get-Content -LiteralPath (Join-Path $packageRoot 'app.manifest') -Raw
+        Add-Check -Name 'Win32 manifest version matches package' -Passed ($appManifest.assembly.assemblyIdentity.version -eq $versionText) -Details "app.manifest assemblyIdentity version must be $versionText"
+        $installerText = Get-Content -LiteralPath (Join-Path $nativeRoot 'installer\waller.iss') -Raw
+        Add-Check -Name 'Installer default version matches package' -Passed ($installerText -match ('#define Version "' + [regex]::Escape($shortVersion) + '"')) -Details "installer\waller.iss must define Version $shortVersion"
+
+        $submittedProperty = $storeIdentity.store.PSObject.Properties['lastSubmittedVersion']
+        if ($submittedProperty -and $submittedProperty.Value) {
+            Add-Check -Name 'Store version increases' -Passed ([version] $versionText -gt [version] $submittedProperty.Value) -Details "'$versionText' must be above the last submitted '$($submittedProperty.Value)'"
+        }
+    }
 }
 
 $status = [string] $storeIdentity.reservationStatus
@@ -192,6 +215,11 @@ $requiredAssets = @(
     'Assets\Square44x44Logo.scale-200.png',
     'Assets\Wide310x150Logo.scale-200.png',
     'Assets\SplashScreen.scale-200.png',
+    'Assets\Square44x44Logo.targetsize-16_altform-unplated.png',
+    'Assets\Square44x44Logo.targetsize-24_altform-unplated.png',
+    'Assets\Square44x44Logo.targetsize-32_altform-unplated.png',
+    'Assets\Square44x44Logo.targetsize-48_altform-unplated.png',
+    'Assets\Square44x44Logo.targetsize-256_altform-unplated.png',
     'Assets\AppIcon.ico'
 )
 foreach ($asset in $requiredAssets) {

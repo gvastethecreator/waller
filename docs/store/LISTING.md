@@ -16,7 +16,7 @@ Create, save, and apply independent wallpapers and placement settings for every 
 
 Waller is a native Windows wallpaper manager built for multi-monitor desktops.
 
-Create one active session, assign a different local image or solid color to each connected monitor, choose the placement that fits each screen, and save reusable presets. Waller renders a shell-readable result for every monitor and applies the complete setup through Windows desktop wallpaper APIs.
+Create one active session, assign a different local image, rotating image folder, or solid color to each connected monitor, choose the placement that fits each screen, and save reusable presets. Waller renders a shell-readable result for every monitor and applies the complete setup through Windows desktop wallpaper APIs.
 
 Save and Apply remain separate. Save stores a reusable preset without changing the desktop. Apply renders and changes the current wallpaper configuration, with clear progress, cancellation, and error feedback.
 
@@ -25,8 +25,11 @@ Waller is local-first. It does not require an account and is not designed to upl
 ### Features
 
 - Independent wallpaper source per monitor
-- Local images, solid colors, and empty assignments
-- Cover, Contain, Stretch, Center, and Tile placement
+- Local images, rotating image folders, solid colors, and empty assignments
+- Fill, Fit, Stretch, Center, Tile, and Span placement
+- Drag and drop of an image or folder onto a monitor
+- Restore previous wallpapers
+- Optional Start with Windows and notification-area rotation
 - Reusable local presets
 - Save, load, rename, duplicate, and delete preset workflows
 - Per-monitor render output compatible with the Windows shell
@@ -37,11 +40,11 @@ Waller is local-first. It does not require an account and is not designed to upl
 
 ### What's new
 
-Initial Microsoft Store release of Waller.
+Initial Microsoft Store release of Waller (1.1).
 
-- Native WinUI multi-monitor wallpaper workflow
-- Local preset management
-- Per-monitor rendering and placement
+- Independent wallpaper, placement, and folder rotation per monitor
+- Local presets and Restore previous
+- Span one image across monitors
 - English UI
 
 Update this section for every later submission.
@@ -71,7 +74,7 @@ Crea, guarda y aplica fondos y ajustes de colocación independientes para cada m
 
 Waller es un gestor nativo de fondos de pantalla para escritorios con múltiples monitores en Windows.
 
-Crea una sesión activa, asigna una imagen local o un color distinto a cada monitor conectado, elige la colocación adecuada para cada pantalla y guarda presets reutilizables. Waller renderiza un resultado legible por el shell para cada monitor y aplica la configuración completa mediante las APIs de fondos de Windows.
+Crea una sesión activa, asigna una imagen local, una carpeta rotativa o un color distinto a cada monitor conectado, elige la colocación adecuada para cada pantalla y guarda presets reutilizables. Waller renderiza un resultado legible por el shell para cada monitor y aplica la configuración completa mediante las APIs de fondos de Windows.
 
 Guardar y Aplicar son acciones independientes. Guardar almacena un preset sin cambiar el escritorio. Aplicar renderiza y modifica la configuración actual, mostrando progreso, cancelación y errores de manera clara.
 
@@ -80,8 +83,11 @@ Waller funciona de forma local. No requiere una cuenta y no está diseñado para
 ### Funciones
 
 - Fuente de wallpaper independiente por monitor
-- Imágenes locales, colores sólidos y asignaciones vacías
-- Modos Cover, Contain, Stretch, Center y Tile
+- Imágenes locales, carpetas rotativas, colores sólidos y asignaciones vacías
+- Modos Fill, Fit, Stretch, Center, Tile y Span
+- Arrastrar una imagen o carpeta sobre un monitor
+- Restaurar los fondos anteriores
+- Inicio con Windows opcional y rotación desde el área de notificación
 - Presets locales reutilizables
 - Guardar, cargar, renombrar, duplicar y eliminar presets
 - Renderizado por monitor compatible con el shell de Windows
@@ -92,11 +98,11 @@ Waller funciona de forma local. No requiere una cuenta y no está diseñado para
 
 ### Novedades
 
-Primera publicación de Waller en Microsoft Store.
+Primera publicación de Waller en Microsoft Store (1.1).
 
-- Flujo nativo WinUI para múltiples monitores
-- Gestión local de presets
-- Renderizado y colocación por monitor
+- Fondo, colocación y rotación de carpeta independientes por monitor
+- Presets locales y restauración del fondo anterior
+- Una imagen extendida entre monitores (Span)
 - Interfaz en inglés
 
 ## Screenshot plan

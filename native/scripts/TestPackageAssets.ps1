@@ -70,12 +70,21 @@ if ($manifest.Package.Identity.Name -match "Waller\.Native\.App|AppDisplayName|A
     Add-Error "Package Identity Name must not use template text."
 }
 
-if ($manifest.Package.Properties.PublisherDisplayName -ne "Waller") {
-    Add-Error "Package PublisherDisplayName must be Waller."
+$storeIdentityPath = Resolve-WallerNativePath "..\docs\store\store-identity.json"
+$storeIdentity = Get-Content -LiteralPath $storeIdentityPath -Raw | ConvertFrom-Json
+$expectedIdentity = if ($storeIdentity.reservationStatus -eq "reserved") {
+    $storeIdentity.packageIdentity
+}
+else {
+    $storeIdentity.developmentIdentity
 }
 
-if ($manifest.Package.Identity.Publisher -ne "CN=Waller") {
-    Add-Error "Package Publisher must be CN=Waller."
+if ($manifest.Package.Properties.PublisherDisplayName -cne $expectedIdentity.publisherDisplayName) {
+    Add-Error "Package PublisherDisplayName must be '$($expectedIdentity.publisherDisplayName)' (docs\store\store-identity.json)."
+}
+
+if ($manifest.Package.Identity.Publisher -cne $expectedIdentity.publisher) {
+    Add-Error "Package Publisher must be '$($expectedIdentity.publisher)' (docs\store\store-identity.json)."
 }
 
 foreach ($namespace in @("uap10", "rescap")) {

@@ -12,9 +12,15 @@ public sealed class BasicPngWallpaperRenderer : IWallpaperRenderer
         this.store = store;
     }
 
-    public async Task<RenderedWallpaper> RenderAsync(
+    // Decode, resample and PNG encode are CPU bound; keep them off the caller's (UI) thread.
+    public Task<RenderedWallpaper> RenderAsync(
         RenderRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        Task.Run(() => RenderCoreAsync(request, cancellationToken), cancellationToken);
+
+    private async Task<RenderedWallpaper> RenderCoreAsync(
+        RenderRequest request,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         cancellationToken.ThrowIfCancellationRequested();

@@ -65,12 +65,11 @@ The installer and `Waller.exe` are **unsigned**. Windows SmartScreen may show "W
 Get-FileHash .\Waller-<version>-Setup-x64.exe -Algorithm SHA256
 ```
 
-**Uninstall:** Settings > Apps > Installed apps > Waller > Uninstall. This also removes the Start with Windows entry. For the portable zip, turn off More > Start with Windows, quit Waller from its notification-area icon, and delete the folder. Presets and settings stay in `%LOCALAPPDATA%\Waller`; rendered wallpapers stay in `%USERPROFILE%\.waller
-endered`. Delete those folders to remove all Waller data.
+**Uninstall:** Settings > Apps > Installed apps > Waller > Uninstall. This also removes the Start with Windows entry. For the portable zip, turn off More > Start with Windows, quit Waller from its notification-area icon, and delete the folder. Presets and settings stay in `%LOCALAPPDATA%\Waller`; rendered wallpapers stay in `%USERPROFILE%\.waller\rendered`. Delete those folders to remove all Waller data.
 
 **Rotation and the tray:** while a monitor rotates a folder, closing the window keeps Waller running in the notification area. Select the icon to open Waller, or right-click it and select **Quit**. When Waller starts with Windows, it opens in the tray and resumes the last preset if that preset rotates a folder.
 
-To build both assets, run `powershell -ExecutionPolicy Bypass -File .\scripts\Invoke-Native.ps1 -Task Installer`. They are written to `nativertifacts\installer\`; the installer needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
+To build both assets, run `powershell -ExecutionPolicy Bypass -File .\scripts\Invoke-Native.ps1 -Task Installer`. They are written to `native\artifacts\installer\`; the installer needs [Inno Setup 6](https://jrsoftware.org/isinfo.php).
 
 ## Solution map
 

@@ -41,7 +41,7 @@ if ($pathsText -match 'Package\.Current|ApplicationData\.Current') {
 if ($storesText -notmatch 'Create\s*\(\s*WallerAppDataPaths\.Current\s*\)' -or
     $storesText -notmatch 'PresetStore\s*\(\s*layout\.AppDataRoot\s*\)' -or
     $storesText -notmatch 'UserSettingsStore\s*\(\s*layout\.AppDataRoot\s*\)' -or
-    $storesText -notmatch 'RenderedWallpaperStore\s*\(\s*layout\.RenderedCacheRoot\s*\)') {
+    $storesText -notmatch 'RenderedWallpaperStore\s*\(\s*layout\.RenderedCacheRoot\s*,\s*DesktopWallpaperFiles\.TryReadInUse\s*\)') {
     $errors += "All local stores must be constructed from one typed LocalDataLayout."
 }
 

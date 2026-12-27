@@ -7,7 +7,7 @@
 ; The build is unsigned: Windows SmartScreen shows "More info" > "Run anyway".
 
 #ifndef Version
-  #define Version "1.0.0"
+  #define Version "1.1.0"
 #endif
 #ifndef StageDir
   #define StageDir "..\artifacts\installer\stage"

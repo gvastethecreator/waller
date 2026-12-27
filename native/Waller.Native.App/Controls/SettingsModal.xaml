@@ -25,6 +25,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <Grid ColumnSpacing="12">
@@ -72,7 +73,29 @@
                     OnContent="{Binding ViewModel.Text.ThemeDark, ElementName=Root}"
                     TabIndex="1" />
 
-                <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <StackPanel Grid.Row="3" Spacing="4">
+                    <TextBlock
+                        Text="{Binding ViewModel.AppVersionText, ElementName=Root}"
+                        Style="{StaticResource CaptionTextBlockStyle}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <HyperlinkButton
+                            NavigateUri="https://github.com/gvastethecreator/waller/blob/main/PRIVACY.md"
+                            AutomationProperties.AutomationId="PrivacyPolicyLink"
+                            AutomationProperties.Name="{Binding ViewModel.Text.PrivacyPolicy, ElementName=Root}"
+                            TabIndex="4">
+                            <TextBlock Text="{Binding ViewModel.Text.PrivacyPolicy, ElementName=Root}" />
+                        </HyperlinkButton>
+                        <HyperlinkButton
+                            NavigateUri="https://github.com/gvastethecreator/waller/issues"
+                            AutomationProperties.AutomationId="SupportLink"
+                            AutomationProperties.Name="{Binding ViewModel.Text.Support, ElementName=Root}"
+                            TabIndex="6">
+                            <TextBlock Text="{Binding ViewModel.Text.Support, ElementName=Root}" />
+                        </HyperlinkButton>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                     <Button
                         Command="{Binding ViewModel.ClearRenderedCacheCommand, ElementName=Root}"
                         AutomationProperties.AutomationId="ClearRenderedCacheButton"

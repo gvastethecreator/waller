@@ -62,6 +62,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Verify.ps1 -SkipSmoke -Releas
 | `scripts\TestPackageScriptGuards.ps1` | Blocks direct package manifest reads outside shared helpers, package registration lookups outside `PackageRegistration.ps1`, package installs outside `InstallDevMsix.ps1`, and package removal outside `UninstallDevPackage.ps1`. | No. |
 | `scripts\InstallDevMsix.ps1` | Inspects MSIX, checks current-user registration and cert trust; installs only with `-Install`. | Only with `-Install`. |
 | `scripts\UninstallDevPackage.ps1` | Lists installed dev package from explicit, MSIX, or source manifest identity; supports current-user or elevated all-user cleanup; removes only with `-Uninstall`. | Only with `-Uninstall`. |
+| `scripts\BuildStoreUpload.ps1` | Builds and inspects the Store upload. | Writes ignored files under `artifacts\store\`; uses a short-lived certificate. |
+| `scripts\InspectStoreUpload.ps1` | Verifies the manifests and payload inside a Store upload. | No. |
 | `scripts\FindWinApp.ps1` | Finds `winapp.exe` in PATH or NuGet cache. | No. |
 
 ## Local App Data
@@ -141,7 +143,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\SetPackageVersion.ps1
 Change MSIX package version:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\SetPackageVersion.ps1 -Version 1.0.1.0
+powershell -ExecutionPolicy Bypass -File .\scripts\SetPackageVersion.ps1 -Version 1.2.0.0
 ```
 
 Rules:
@@ -149,7 +151,8 @@ Rules:
 - MSIX version must use four numeric parts: `major.minor.build.revision`.
 - Each part must be between `0` and `65535`.
 - Do not use SemVer suffixes such as `-beta`.
-- Version lives in `Waller.Native.App\Package.appxmanifest`.
+- Version lives in `Waller.Native.App\Package.appxmanifest`; the project
+  `Version`, `app.manifest`, and `installer\waller.iss` must match.
 - `Verify.ps1` also fails if the manifest version is malformed, so manual
   manifest edits cannot bypass `SetPackageVersion.ps1` validation.
 - After changing version, run at least:
@@ -198,7 +201,7 @@ Local generated certificate:
 
 ```text
 Subject: CN=Waller
-Thumbprint: 3403C36B7E93446F269873593B379EC2419D5F17
+Thumbprint: <printed by PrepareDevCertificate.ps1>
 ```
 
 Generated files are ignored:
@@ -214,7 +217,7 @@ Trusting certificate is a separate elevated step:
 winapp cert install .\artifacts\signing\devcert.pfx
 ```
 
-For a copy/paste-safe elevated command with absolute paths, run:
+To print a copy/paste-safe elevated command, run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\TestDevCertificateTrust.ps1
@@ -241,61 +244,10 @@ artifacts\packages\Waller-dev-x64.msix
 Expected signature before trusting the dev cert:
 
 ```text
-Signature: UnknownError / 3403C36B7E93446F269873593B379EC2419D5F17
+Signature: UnknownError / <dev certificate thumbprint>
 ```
 
 `UnknownError` is expected until the dev certificate is trusted.
-
-Latest local package gate:
-
-```text
-2026-06-08
-Command: powershell -ExecutionPolicy Bypass -File .\scripts\Verify.ps1 -SkipSmoke -Package -DisableNuGetAudit
-Result: VERIFY PASSED
-Output: artifacts\packages\Waller-dev-x64.msix
-Size: 78,682,578 bytes
-Identity Name: 1EB1FFC3-B778-402F-85FA-F6C6BF1EA9A4
-Publisher: CN=Waller
-Version: 1.0.0.0
-Architecture: x64
-Signature: UnknownError / 3403C36B7E93446F269873593B379EC2419D5F17
-Trust: DEV CERT NOT TRUSTED
-```
-
-Latest refreshed local package gate:
-
-```text
-2026-06-08
-Command: powershell -ExecutionPolicy Bypass -File .\scripts\Verify.ps1 -SkipSmoke -Package -DisableNuGetAudit
-Result: VERIFY PASSED
-Output: artifacts\packages\Waller-dev-x64.msix
-Size: 78,687,150 bytes
-Identity Name: 1EB1FFC3-B778-402F-85FA-F6C6BF1EA9A4
-Publisher: CN=Waller
-Version: 1.0.0.0
-Architecture: x64
-Signature: UnknownError / 3403C36B7E93446F269873593B379EC2419D5F17
-Trust: DEV CERT NOT TRUSTED
-Tests: Passed 149 / Failed 0 / Skipped 0
-```
-
-Latest current package gate after local-state and guard prefactors:
-
-```text
-2026-06-08
-Command: powershell -ExecutionPolicy Bypass -File .\scripts\Verify.ps1 -SkipSmoke -Package -DisableNuGetAudit
-Result: VERIFY PASSED
-Output: artifacts\packages\Waller-dev-x64.msix
-Size: 78,698,590 bytes
-Identity Name: 1EB1FFC3-B778-402F-85FA-F6C6BF1EA9A4
-Publisher: CN=Waller
-Version: 1.0.0.0
-Architecture: x64
-Signature: UnknownError / 3403C36B7E93446F269873593B379EC2419D5F17
-Trust: DEV CERT NOT TRUSTED
-Tests: Passed 160 / Failed 0 / Skipped 0
-Trust command: C:\Users\user\.nuget\packages\microsoft.windows.sdk.buildtools.winapp\0.3.2\tools\win-x64\winapp.exe cert install <repo-root>\native\artifacts\signing\devcert.pfx
-```
 
 In restricted sandbox mode, Release restore may fail with `NU1301` socket
 permission errors. Run the same command outside the restricted sandbox when
@@ -333,6 +285,12 @@ The unpackaged build has no package identity:
   Waller calls none of them. Measured on 1.0.0: installer 66.3 MB to 48.5 MB,
   zip 94.9 MB to 70.4 MB, installed folder 235 MB to 176 MB. If a future
   feature uses one of those APIs, remove its exclusion.
+
+## Store Upload
+
+See [`../../docs/store/README.md`](../../docs/store/README.md).
+`scripts\BuildStoreUpload.ps1` builds the `.msixupload` and runs
+`scripts\InspectStoreUpload.ps1` on it.
 
 ## Install / Uninstall
 
@@ -440,7 +398,7 @@ Current package identity:
 ```text
 Name: 1EB1FFC3-B778-402F-85FA-F6C6BF1EA9A4
 Publisher: CN=Waller
-Version: 1.0.0.0
+Version: 1.1.0.0
 ```
 
 ## Release Notes

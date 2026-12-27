@@ -26,3 +26,34 @@ jobs:
       - name: Run native verification
         shell: pwsh
         run: .\scripts\Invoke-Native.ps1 -Task Verify -SkipSmoke
+
+  direct-download:
+    name: Installer and portable build
+    runs-on: windows-2025
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pinned .NET SDK
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          global-json-file: global.json
+
+      - name: Build installer, portable zip and checksums
+        shell: pwsh
+        run: .\native\scripts\BuildInstaller.ps1
+
+      - name: Upload direct-download build
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Waller-direct-download-${{ github.sha }}
+          path: |
+            native/artifacts/installer/*.exe
+            native/artifacts/installer/*.zip
+            native/artifacts/installer/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

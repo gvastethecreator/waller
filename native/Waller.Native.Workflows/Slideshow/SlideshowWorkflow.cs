@@ -5,7 +5,7 @@ namespace Waller.Native.Workflows.Slideshow;
 /// <summary>
 /// Decides which Folder monitors must be re-applied because their rotation slot
 /// changed. A Folder monitor rotates once it was applied (or resumed at startup);
-/// editing it to a Folder source alone does not touch Windows.
+/// unapplied edits and preset selections never reach Windows through rotation.
 /// </summary>
 public sealed class SlideshowWorkflow
 {
@@ -16,7 +16,7 @@ public sealed class SlideshowWorkflow
     public void Resume(ActiveSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        foreach (var monitor in FolderMonitors(session))
+        foreach (var monitor in session.Monitors.Where(monitor => IsFolder(monitor.DesiredAssignment)))
         {
             resumed.Add(monitor.Monitor.Identity.MonitorKey);
             shownSlots.Remove(monitor.Monitor.Identity.MonitorKey);
@@ -24,14 +24,14 @@ public sealed class SlideshowWorkflow
     }
 
     public bool HasRotatingMonitors(ActiveSession session) =>
-        FolderMonitors(session ?? throw new ArgumentNullException(nameof(session))).Any(IsRunning);
+        (session ?? throw new ArgumentNullException(nameof(session))).Monitors.Any(IsRunning);
 
     public IReadOnlyList<string> DueMonitorKeys(ActiveSession session, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(session);
 
         var due = new List<string>();
-        foreach (var monitor in FolderMonitors(session))
+        foreach (var monitor in session.Monitors)
         {
             var key = monitor.Monitor.Identity.MonitorKey;
             if (!IsRunning(monitor))
@@ -40,7 +40,7 @@ public sealed class SlideshowWorkflow
                 continue;
             }
 
-            var slot = WallpaperFolderRotation.Slot(monitor.DesiredAssignment.Source.IntervalMinutes, now);
+            var slot = WallpaperFolderRotation.Slot(RotatingAssignment(monitor).Source.IntervalMinutes, now);
             var wasResumed = resumed.Remove(key);
             if (!shownSlots.TryGetValue(key, out var shown))
             {
@@ -64,10 +64,16 @@ public sealed class SlideshowWorkflow
         return due;
     }
 
-    private bool IsRunning(MonitorSession monitor) =>
-        monitor.LastAppliedAssignment?.Source.Kind == WallpaperSourceKind.Folder
-        || resumed.Contains(monitor.Monitor.Identity.MonitorKey);
+    /// <summary>The applied Folder assignment, or the resumed one before its first Apply.</summary>
+    internal static PresetAssignment RotatingAssignment(MonitorSession monitor) =>
+        monitor.LastAppliedAssignment is { } applied && IsFolder(applied)
+            ? applied
+            : monitor.DesiredAssignment;
 
-    private static IEnumerable<MonitorSession> FolderMonitors(ActiveSession session) =>
-        session.Monitors.Where(monitor => monitor.DesiredAssignment.Source.Kind == WallpaperSourceKind.Folder);
+    private bool IsRunning(MonitorSession monitor) =>
+        (monitor.LastAppliedAssignment is { } applied && IsFolder(applied))
+        || (IsFolder(monitor.DesiredAssignment) && resumed.Contains(monitor.Monitor.Identity.MonitorKey));
+
+    private static bool IsFolder(PresetAssignment assignment) =>
+        assignment.Source.Kind == WallpaperSourceKind.Folder;
 }

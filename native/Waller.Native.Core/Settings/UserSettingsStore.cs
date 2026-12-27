@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Waller.Native.Core.Serialization;
 using Waller.Native.Core.Storage;
 
@@ -21,7 +22,8 @@ public sealed class UserSettingsStore(string rootDirectory)
                 cancellationToken);
             return UserSettingsPolicy.Normalize(settings ?? UserSettings.Default);
         }
-        catch (Exception exception) when (LocalDataReadErrors.IsRecoverableFileSystem(exception))
+        catch (Exception exception) when (LocalDataReadErrors.IsRecoverableFileSystem(exception)
+            || exception is ArgumentException)
         {
             return UserSettings.Default;
         }
@@ -45,6 +47,12 @@ public sealed class UserSettingsStore(string rootDirectory)
         }
         catch (DirectoryNotFoundException)
         {
+            return UserSettings.Default;
+        }
+        catch (Exception exception) when (exception is JsonException or NotSupportedException or ArgumentException)
+        {
+            // Unreadable content would otherwise block every later save. Keep a copy, start over.
+            File.Copy(settingsPath, settingsPath + ".bak", overwrite: true);
             return UserSettings.Default;
         }
     }

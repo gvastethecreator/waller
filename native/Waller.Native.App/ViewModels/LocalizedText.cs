@@ -158,7 +158,11 @@ public sealed partial record LocalizedText(
     string DiscardChangesTitle,
     string DiscardChangesMessage,
     string Discard,
-    string Cancel)
+    string Cancel,
+    string VersionFormat,
+    string PrivacyPolicy,
+    string Support,
+    string UnexpectedError)
 {
     public string Format(string format, params object[] args)
     {

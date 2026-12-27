@@ -25,7 +25,7 @@ jobs:
         with:
           global-json-file: global.json
 
-      - name: Set package version from tag
+      - name: Check the tag against the committed version
         id: version
         shell: pwsh
         run: |
@@ -33,32 +33,19 @@ jobs:
           if ($version -notmatch '^\d+\.\d+\.\d+$') {
             throw "Release tag must use vMAJOR.MINOR.PATCH."
           }
-          .\native\scripts\SetPackageVersion.ps1 -Version "$version.0"
+          [xml]$manifest = Get-Content -LiteralPath .\native\Waller.Native.App\Package.appxmanifest -Raw
+          if ($manifest.Package.Identity.Version -ne "$version.0") {
+            throw "Tag $version does not match the committed package version $($manifest.Package.Identity.Version)."
+          }
           "VERSION=$version" >> $env:GITHUB_OUTPUT
 
-      - name: Verify and build Release
+      - name: Verify
         shell: pwsh
         run: .\scripts\Invoke-Native.ps1 -Task Verify -SkipSmoke -ReleaseBuild -Platform x64
 
-      - name: Create WinUI build archive
-        id: archive
+      - name: Build installer, portable zip and checksums
         shell: pwsh
-        run: |
-          $searchRoot = '.\native\Waller.Native.App\bin\x64\Release'
-          $exe = Get-ChildItem -LiteralPath $searchRoot -Filter 'Waller.Native.App.exe' -Recurse -File |
-            Select-Object -First 1
-          if ($null -eq $exe) {
-            throw "Release output executable was not found under $searchRoot."
-          }
-          $archive = "Waller-${{ steps.version.outputs.VERSION }}-windows-x64-build.zip"
-          Compress-Archive -Path (Join-Path $exe.DirectoryName '*') -DestinationPath $archive
-          "PATH=$archive" >> $env:GITHUB_OUTPUT
-
-      - name: Upload workflow artifact
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: Waller-${{ steps.version.outputs.VERSION }}-windows-x64-build
-          path: ${{ steps.archive.outputs.PATH }}
+        run: .\native\scripts\BuildInstaller.ps1
 
       - name: Create draft GitHub release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
@@ -66,8 +53,12 @@ jobs:
           name: Waller v${{ steps.version.outputs.VERSION }}
           draft: true
           generate_release_notes: true
-          files: ${{ steps.archive.outputs.PATH }}
+          fail_on_unmatched_files: true
+          files: |
+            native/artifacts/installer/*.exe
+            native/artifacts/installer/*.zip
+            native/artifacts/installer/SHA256SUMS.txt
           body: |
-            Automated WinUI x64 build artifact.
+            Direct download for Windows x64: per-user installer, portable zip and SHA256SUMS.txt.
 
-            This archive is not a signed public installer. Production signing, clean-machine install, and Store qualification remain release gates.
+            The installer and executables are not code signed, so SmartScreen may warn. The Microsoft Store package is built separately.

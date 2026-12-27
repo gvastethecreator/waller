@@ -65,11 +65,15 @@ Copy this file for each Store submission. Keep private account screenshots, cred
 | Local image source | `[pass/fail]` | |
 | Solid-color source | `[pass/fail]` | |
 | Empty assignment | `[pass/fail]` | |
-| Cover | `[pass/fail]` | |
-| Contain | `[pass/fail]` | |
+| Fill | `[pass/fail]` | |
+| Fit | `[pass/fail]` | |
 | Stretch | `[pass/fail]` | |
 | Center | `[pass/fail]` | |
 | Tile | `[pass/fail]` | |
+| Span | `[pass/fail/n-a]` | |
+| Folder rotation and tray | `[pass/fail]` | |
+| Start with Windows | `[pass/fail]` | |
+| Restore previous | `[pass/fail]` | |
 | Save preset without Apply | `[pass/fail]` | |
 | Load/rename/duplicate/delete preset | `[pass/fail]` | |
 | Apply all | `[pass/fail]` | starting and final paths recorded |

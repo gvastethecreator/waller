@@ -126,7 +126,7 @@ Empty       -> black output
 
 `Empty` means black wallpaper output. It does not skip the monitor and does not restore the Windows default.
 
-Fit modes: Cover, Contain, Stretch, Center, Tile.
+Fit modes: Fill (`Cover`), Fit (`Contain`), Stretch, Center, Tile, Span.
 
 Anchor:
 

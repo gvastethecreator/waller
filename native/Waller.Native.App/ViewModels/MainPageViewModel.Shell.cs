@@ -29,6 +29,11 @@ public sealed partial class MainPageViewModel
         StatusText = shellText.StartupFailed;
     }
 
+    public void ReportUnexpectedError()
+    {
+        StatusText = Text.UnexpectedError;
+    }
+
     [RelayCommand]
     private async Task Refresh()
     {

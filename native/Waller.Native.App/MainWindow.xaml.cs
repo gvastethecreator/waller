@@ -2,7 +2,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Windowing;
 using Waller.Native.App.Platform;
 using Waller.Native.Core.Settings;
-using Waller.Native.Workflows.Settings;
 using Waller.Native.Workflows.Windowing;
 using Windows.Graphics;
 using Windows.UI;
@@ -66,13 +65,26 @@ public sealed partial class MainWindow : Window
     internal void ShowFromTray()
     {
         AppWindow.Show();
+        if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+        {
+            presenter.Restore();
+        }
+
         Activate();
     }
+
+    internal void ReportUnexpectedError() => page?.ViewModel.ReportUnexpectedError();
 
     private void Quit()
     {
         quitRequested = true;
-        Close();
+        // Window.Close() does not reliably raise AppWindow.Closing, so run the close path directly,
+        // and only after the tray menu's window procedure has returned.
+        DispatcherQueue.TryEnqueue(async () =>
+        {
+            closeTask ??= SavePlacementAndDestroyAsync();
+            await closeTask;
+        });
     }
 
     private void OnRequestedThemeChanged(ElementTheme theme) =>
@@ -109,23 +121,17 @@ public sealed partial class MainWindow : Window
 
     internal async Task RestorePlacementAsync(CancellationToken cancellationToken = default)
     {
-        var workArea = DisplayArea
-            .GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary)
-            .WorkArea;
         var placement = await windowPlacement.RestoreAsync(
-            new WindowWorkArea(workArea.X, workArea.Y, workArea.Width, workArea.Height),
+            (savedX, savedY) =>
+            {
+                // Size the window for the monitor that holds the saved position.
+                var area = savedX is { } x && savedY is { } y
+                    ? DisplayArea.GetFromPoint(new PointInt32(x, y), DisplayAreaFallback.Nearest)
+                    : DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+                var workArea = area.WorkArea;
+                return new WindowWorkArea(workArea.X, workArea.Y, workArea.Width, workArea.Height);
+            },
             cancellationToken);
-
-        // The saved position may sit on another monitor; size the window for that monitor's work area.
-        var savedArea = DisplayArea
-            .GetFromPoint(new PointInt32(placement.X, placement.Y), DisplayAreaFallback.Nearest)
-            .WorkArea;
-        if (savedArea != workArea)
-        {
-            placement = await windowPlacement.RestoreAsync(
-                new WindowWorkArea(savedArea.X, savedArea.Y, savedArea.Width, savedArea.Height),
-                cancellationToken);
-        }
 
         AppWindow.Resize(new SizeInt32(placement.Width, placement.Height));
         AppWindow.Move(new PointInt32(placement.X, placement.Y));
@@ -154,17 +160,26 @@ public sealed partial class MainWindow : Window
 
     private async Task SavePlacementAndDestroyAsync()
     {
-        var position = AppWindow.Position;
-        var size = AppWindow.Size;
-        var result = await windowPlacement.SaveAsync(
-            new WindowPlacement(size.Width, size.Height, position.X, position.Y));
-
-        if (result.Succeeded || result.Error == UserSettingsUpdateError.LocalStorageUnavailable)
+        try
         {
-            trayIcon?.Dispose();
-            destroyRequested = true;
-            AppWindow.Destroy();
-            Application.Current.Exit();
+            // A minimized or maximized window has no geometry worth restoring.
+            if (AppWindow.Presenter is not OverlappedPresenter presenter
+                || presenter.State == OverlappedPresenterState.Restored)
+            {
+                var position = AppWindow.Position;
+                var size = AppWindow.Size;
+                await windowPlacement.SaveAsync(
+                    new WindowPlacement(size.Width, size.Height, position.X, position.Y));
+            }
         }
+        catch (Exception)
+        {
+            // Saving geometry is best effort; it must never leave a window that cannot close.
+        }
+
+        trayIcon?.Dispose();
+        destroyRequested = true;
+        AppWindow.Destroy();
+        Application.Current.Exit();
     }
 }

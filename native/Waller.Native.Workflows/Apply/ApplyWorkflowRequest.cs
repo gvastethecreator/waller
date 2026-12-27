@@ -6,6 +6,7 @@ public enum ApplyWorkflowTarget
 {
     AllReadySources,
     MonitorReadySource,
+    MonitorRotation,
 }
 
 public sealed record ApplyWorkflowRequest
@@ -13,9 +14,9 @@ public sealed record ApplyWorkflowRequest
     private ApplyWorkflowRequest(ApplyWorkflowTarget target, string? monitorKey)
     {
         Target = DefinedEnumValue.Require(target, nameof(target), "Apply target is not supported.");
-        MonitorKey = target == ApplyWorkflowTarget.MonitorReadySource
-            ? MonitorKeys.Require(monitorKey ?? string.Empty, nameof(monitorKey))
-            : null;
+        MonitorKey = target == ApplyWorkflowTarget.AllReadySources
+            ? null
+            : MonitorKeys.Require(monitorKey ?? string.Empty, nameof(monitorKey));
     }
 
     public ApplyWorkflowTarget Target { get; }
@@ -27,4 +28,8 @@ public sealed record ApplyWorkflowRequest
 
     public static ApplyWorkflowRequest MonitorReadySource(string monitorKey) =>
         new(ApplyWorkflowTarget.MonitorReadySource, monitorKey);
+
+    /// <summary>Folder rotation: renders what the monitor already rotates, leaving unapplied edits alone.</summary>
+    public static ApplyWorkflowRequest MonitorRotation(string monitorKey) =>
+        new(ApplyWorkflowTarget.MonitorRotation, monitorKey);
 }

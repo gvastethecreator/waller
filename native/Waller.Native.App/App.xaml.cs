@@ -11,6 +11,7 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        UnhandledException += OnUnhandledException;
     }
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
@@ -31,5 +32,19 @@ public partial class App : Application
         {
             composition.Window.Activate();
         }
+    }
+
+    // Async commands rethrow on the UI thread. Once the window exists, report and keep running
+    // (the tray rotation must not die with one failed action). Startup failures still crash.
+    private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs args)
+    {
+        if (compositionTask is not { IsCompletedSuccessfully: true } started
+            || args.Exception is OutOfMemoryException)
+        {
+            return;
+        }
+
+        args.Handled = true;
+        started.Result.Window.ReportUnexpectedError();
     }
 }

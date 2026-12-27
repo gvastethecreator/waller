@@ -8,6 +8,8 @@ public static class WindowPlacementPolicy
     private const int LegacyDefaultWindowHeight = 760;
     private const int InterimDefaultWindowWidth = 1520;
     private const int InterimDefaultWindowHeight = 960;
+    private const int MinVisibleTitleBar = 120;
+    private const int TitleBarSlack = 16;
 
     public static WindowPlacement Resolve(
         UserSettings settings,
@@ -45,7 +47,9 @@ public static class WindowPlacementPolicy
         var width = Math.Min(Math.Max(UserSettingsPolicy.MinWindowWidth, requestedWidth), workAreaWidth);
         var height = Math.Min(Math.Max(UserSettingsPolicy.MinWindowHeight, requestedHeight), workAreaHeight);
 
-        if (!useCenteredDefault)
+        // A saved position can point at a removed monitor (or the -32000 of a minimized window).
+        if (!useCenteredDefault
+            && IsReachable(settings.WindowX!.Value, settings.WindowY!.Value, width, workAreaX, workAreaY, workAreaWidth, workAreaHeight))
         {
             return new(width, height, settings.WindowX!.Value, settings.WindowY!.Value);
         }
@@ -55,5 +59,20 @@ public static class WindowPlacementPolicy
             height,
             workAreaX + ((workAreaWidth - width) / 2),
             workAreaY + ((workAreaHeight - height) / 2));
+    }
+
+    private static bool IsReachable(
+        int x,
+        int y,
+        int width,
+        int workAreaX,
+        int workAreaY,
+        int workAreaWidth,
+        int workAreaHeight)
+    {
+        var visibleWidth = Math.Min((long)x + width, (long)workAreaX + workAreaWidth) - Math.Max(x, workAreaX);
+        return visibleWidth >= MinVisibleTitleBar
+            && y >= workAreaY - TitleBarSlack
+            && y <= workAreaY + workAreaHeight - MinVisibleTitleBar;
     }
 }

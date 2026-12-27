@@ -158,5 +158,9 @@ public sealed partial record LocalizedText
         DiscardChangesTitle: "Discard changes?",
         DiscardChangesMessage: "Current setup shows the wallpapers on your desktop now. Your unapplied changes will be lost.",
         Discard: "Discard",
-        Cancel: "Cancel");
+        Cancel: "Cancel",
+        VersionFormat: "Waller {0}",
+        PrivacyPolicy: "Privacy policy",
+        Support: "Support",
+        UnexpectedError: "Something went wrong. Waller is still running; try again.");
 }

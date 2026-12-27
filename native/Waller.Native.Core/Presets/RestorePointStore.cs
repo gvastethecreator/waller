@@ -46,7 +46,15 @@ public sealed class RestorePointStore(string rootDirectory)
             return null;
         }
 
-        var preset = await LocalJsonFile.ReadRecoverableAsync(path, WallerJsonContext.Default.Preset, cancellationToken);
-        return preset is null || PresetAssignments.TryNormalize(preset.Assignments) is null ? null : preset;
+        try
+        {
+            var preset = await LocalJsonFile.ReadRecoverableAsync(path, WallerJsonContext.Default.Preset, cancellationToken);
+            return preset is null || PresetAssignments.TryNormalize(preset.Assignments) is null ? null : preset;
+        }
+        catch (ArgumentException)
+        {
+            // Valid JSON with values the models reject: treat as no restore point.
+            return null;
+        }
     }
 }

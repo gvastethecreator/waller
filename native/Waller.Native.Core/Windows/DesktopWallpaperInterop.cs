@@ -85,15 +85,17 @@ public static class DesktopWallpaperInterop
         return wallpaper == IntPtr.Zero ? null : StringFromCoTaskMem(wallpaper);
     }
 
-    internal static MonitorBounds GetMonitorBounds(IDesktopWallpaper desktopWallpaper, string monitorId)
+    internal static MonitorBounds? TryGetMonitorBounds(IDesktopWallpaper desktopWallpaper, string monitorId)
     {
-        Marshal.ThrowExceptionForHR(desktopWallpaper.GetMonitorRECT(monitorId, out var rect));
-        return new MonitorBounds(
-            rect.Left,
-            rect.Top,
-            rect.Right - rect.Left,
-            rect.Bottom - rect.Top);
+        var hresult = desktopWallpaper.GetMonitorRECT(monitorId, out var rect);
+        return MonitorRectResultToBounds(hresult, rect);
     }
+
+    // S_OK is 0; a detached monitor answers S_FALSE or a failure code with an empty rectangle.
+    internal static MonitorBounds? MonitorRectResultToBounds(int hresult, DesktopWallpaperRect rect) =>
+        hresult == 0 && rect.Right > rect.Left && rect.Bottom > rect.Top
+            ? new MonitorBounds(rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top)
+            : null;
 
     internal static DesktopWallpaperPosition GetPosition(IDesktopWallpaper desktopWallpaper)
     {
