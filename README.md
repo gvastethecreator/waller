@@ -88,7 +88,7 @@ Dependency direction is `App -> Workflows -> Core`, with `App -> Core` for UI ad
 ## Requirements
 
 - Windows 10 version 1809 or newer
-- .NET SDK `10.0.302` or a compatible patch selected by [`global.json`](./global.json)
+- .NET SDK `10.0.405` or a compatible patch selected by [`global.json`](./global.json)
 - Developer Mode for packaged local launch
 
 The repository can install the required SDK into `.scratch/toolchains` without changing the machine-wide installation:
