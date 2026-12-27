@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "scripts/check-site.mjs"
       - "docs/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -31,6 +32,8 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check both site languages
+        run: node scripts/check-site.mjs
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
