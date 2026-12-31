@@ -26,17 +26,17 @@
   </script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#171713" />
-    <title>Waller — Un solo panel para todos tus monitores</title>
-  <meta name="description" content="Elegí una imagen o un color y su posición para cada monitor en Windows. Guardá la configuración en un perfil y aplicala cuando quieras.">
+    <meta name="theme-color" content="#111111" />
+    <title>Waller — un fondo para cada monitor</title>
+  <meta name="description" content="Waller es una app para Windows que pone un fondo distinto en cada monitor: imágenes, carpetas que rotan o colores, guardados como presets en tu equipo.">
   <link rel="canonical" href="https://gvastethecreator.github.io/waller/es/">
   <link rel="alternate" hreflang="en" href="https://gvastethecreator.github.io/waller/">
   <link rel="alternate" hreflang="es" href="https://gvastethecreator.github.io/waller/es/">
   <link rel="alternate" hreflang="x-default" href="https://gvastethecreator.github.io/waller/">
-  <meta property="og:title" content="Waller — Un solo panel para todos tus monitores">
-  <meta property="og:description" content="Elegí una imagen o un color y su posición para cada monitor en Windows. Guardá la configuración en un perfil y aplicala cuando quieras.">
-  <meta property="og:image" content="https://gvastethecreator.github.io/waller/assets/og.jpg">
-  <meta property="og:image:alt" content="Waller con un paisaje de montaña en dos monitores y un fondo naranja en el tercero.">
+  <meta property="og:title" content="Waller — un fondo para cada monitor">
+  <meta property="og:description" content="Waller es una app para Windows que pone un fondo distinto en cada monitor: imágenes, carpetas que rotan o colores, guardados como presets en tu equipo.">
+  <meta property="og:image" content="https://gvastethecreator.github.io/waller/assets/og.jpg?v=monitor">
+  <meta property="og:image:alt" content="La ventana de Waller con tres monitores, cada uno con su fondo, sobre una imagen de montañas.">
   <meta property="og:url" content="https://gvastethecreator.github.io/waller/es/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Waller">
@@ -46,92 +46,53 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Waller — Un solo panel para todos tus monitores">
-  <meta name="twitter:description" content="Elegí una imagen o un color y su posición para cada monitor en Windows. Guardá la configuración en un perfil y aplicala cuando quieras.">
-  <meta name="twitter:image" content="https://gvastethecreator.github.io/waller/assets/og.jpg">
-  <meta name="twitter:image:alt" content="Waller con un paisaje de montaña en dos monitores y un fondo naranja en el tercero.">
+  <meta name="twitter:title" content="Waller — un fondo para cada monitor">
+  <meta name="twitter:description" content="Waller es una app para Windows que pone un fondo distinto en cada monitor: imágenes, carpetas que rotan o colores, guardados como presets en tu equipo.">
+  <meta name="twitter:image" content="https://gvastethecreator.github.io/waller/assets/og.jpg?v=monitor">
+  <meta name="twitter:image:alt" content="La ventana de Waller con tres monitores, cada uno con su fondo, sobre una imagen de montañas.">
 
     <link rel="stylesheet" href="../styles.css" />
-  <style>
-    .site-language { display: inline-flex; align-items: center; flex: none; gap: 0; color: inherit; font: 500 11px/1 system-ui, sans-serif; letter-spacing: .04em; }
-    .site-language a[hreflang] { display: grid; place-items: center; min-width: 30px; min-height: 36px; padding: 0; color: inherit; font: inherit; opacity: .68; text-decoration: none; }
-    .site-language a[aria-current], .site-language a:hover, .site-language a:focus-visible { opacity: 1; }
-    .site-language a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-    @media (max-width: 640px) { .site-header { flex-wrap: wrap; gap: 6px; } .site-header nav { gap: 10px; } }
-  </style>
 </head>
   <body>
     <header class="site-header">
       <a class="brand" href="#top" aria-label="Inicio de Waller">Waller</a>
-      <nav aria-label="Navegación principal">
-        <a href="#workspace">Panel</a>
-        <a href="#proof">Capturas</a>
+      <nav aria-label="Principal">
+        <a href="#features">Funciones</a>
         <a href="https://github.com/gvastethecreator/waller">GitHub</a>
       </nav>
-    <span role="navigation" class="site-language" aria-label="Idioma"><a href="/waller/" lang="en" hreflang="en">EN</a><a href="/waller/es/" lang="es" hreflang="es" aria-current="page">ES</a></span>
     </header>
 
     <main id="top">
       <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <p class="eyebrow">WinUI 3 nativo · Windows 10/11</p>
-          <h1 id="hero-title">Un solo panel para los fondos de todos tus monitores.</h1>
-          <p class="lede">Elegí la imagen, el color, el ajuste y el anclaje de cada fondo. Guardá todo en un perfil local y aplicalo cuando esté listo.</p>
-          <div class="actions">
-            <a class="primary" href="https://github.com/gvastethecreator/waller/releases/latest">Ver la última versión</a>
-            <a class="secondary" href="https://github.com/gvastethecreator/waller#run">Compilar desde el código fuente</a>
-          </div>
-        </div>
-        <figure class="hero-frame">
-          <img src="../assets/screenshots/monitor-workspace.png" alt="Waller con tres monitores de prueba en un solo panel" width="1536" height="1024" />
-          <figcaption>Prueba aislada · sin cambios en el escritorio</figcaption>
-        </figure>
-      </section>
-
-      <section class="principles" aria-label="Cómo funciona">
-        <article><strong>Por monitor</strong><span>Imagen, color o fondo vacío, ajuste, anclaje y desplazamiento.</span></article>
-        <article><strong>En tu equipo</strong><span>Los perfiles y ajustes quedan en tu equipo con Windows.</span></article>
-        <article><strong>Vos decidís cuándo aplicar</strong><span>Guardar un perfil nunca cambia el escritorio.</span></article>
-      </section>
-
-      <section class="workspace" id="workspace" aria-labelledby="workspace-title">
-        <div class="section-heading">
-          <p class="eyebrow">Paso a paso</p>
-          <h2 id="workspace-title">Un mapa, un editor y un botón para aplicar los cambios.</h2>
-        </div>
-        <ol class="sequence">
-          <li><span>01</span><div><h3>Detectá</h3><p>Waller reúne los monitores conectados y su distribución en una sesión que podés editar.</p></div></li>
-          <li><span>02</span><div><h3>Armá los fondos</h3><p>Elegí qué mostrar y dónde en cada pantalla sin cambiar nada en Windows.</p></div></li>
-          <li><span>03</span><div><h3>Guardá o aplicá</h3><p>Guardá perfiles en tu equipo para volver a usarlos. Waller genera y aplica los fondos solo cuando se lo pedís.</p></div></li>
-        </ol>
-      </section>
-
-      <section class="proof" id="proof" aria-labelledby="proof-title">
-        <div class="section-heading">
-          <p class="eyebrow">En acción</p>
-          <h2 id="proof-title">La app real, con datos de prueba.</h2>
-          <p>Hicimos estas capturas en una instalación aislada de WinUI. La demo no consultó perfiles personales ni cambió el fondo.</p>
-        </div>
-        <div class="gallery">
-          <figure><img src="../assets/screenshots/english-settings.png" alt="Ventana de configuración de Waller en inglés" width="1536" height="1024" /><figcaption>Ajustes solo en inglés</figcaption></figure>
-          <figure><img src="../assets/screenshots/preset-manager.png" alt="Administrador de perfiles locales de Waller" width="1536" height="1024" /><figcaption>Administrador de perfiles locales</figcaption></figure>
-          <figure><img src="../assets/screenshots/save-preset.png" alt="Ventana de Waller para guardar un perfil" width="1536" height="1024" /><figcaption>Guardá sin aplicar</figcaption></figure>
-        </div>
-      </section>
-
-      <section class="final-cta" aria-labelledby="cta-title">
-        <p class="eyebrow">Código abierto · GPL-3.0</p>
-        <h2 id="cta-title">Dale tu toque a todo el escritorio.</h2>
+        <h1 id="hero-title">Un fondo para cada monitor.</h1>
+        <p class="lede">Elegí una imagen, una carpeta de fondos o un color para cada monitor. Arrastrá la imagen para encuadrarla.</p>
         <div class="actions">
-          <a class="primary" href="https://github.com/gvastethecreator/waller">Explorá el repositorio</a>
-          <a class="secondary" href="https://github.com/sponsors/gvastethecreator">Apoyá el desarrollo</a>
+          <a class="primary" href="https://github.com/gvastethecreator/waller/releases/latest">Descargar para Windows</a>
+          <a class="secondary" href="https://github.com/gvastethecreator/waller">Código fuente</a>
         </div>
+        <figure><img src="../assets/screenshots/workspace-es.png" alt="Waller con tres monitores, cada uno con su fondo, y las opciones del elegido debajo" width="3300" height="1924" /></figure>
+      </section>
+
+      <section class="features" id="features" aria-label="Funciones">
+        <article>
+          <figure><img src="../assets/screenshots/span-es.png" alt="Una imagen de montañas repartida entre tres monitores en Waller" width="2475" height="1443" loading="lazy" /></figure>
+          <div><h2>Una sola imagen en todos</h2><p>Extender reparte una imagen ancha entre tus monitores, en la posición que tienen en tu escritorio.</p></div>
+        </article>
+        <article>
+          <figure><img src="../assets/screenshots/presets-es.png" alt="La lista de presets de Waller, cada uno dibujado como un escritorio chico" width="2475" height="1443" loading="lazy" /></figure>
+          <div><h2>Escritorios enteros, guardados</h2><p>Reconocé cada preset por su miniatura. Tu escritorio cambia recién cuando elegís Aplicar.</p></div>
+        </article>
+        <article>
+          <figure><img src="../assets/screenshots/settings-es.png" alt="Los ajustes de Waller en el tema claro, con tema, idioma e inicio" width="2475" height="1443" loading="lazy" /></figure>
+          <div><h2>Tuyo, en español o en inglés</h2><p>Claro u oscuro, sin cuenta y sin subir nada. Waller puede iniciarse con Windows y alternar las imágenes de tus carpetas.</p></div>
+        </article>
       </section>
     </main>
 
     <footer>
-      <span>Waller</span>
-      <span>Gestión nativa de fondos de pantalla para Windows</span>
+      <span>Libre y de código abierto, GPL-3.0</span>
+      <a href="https://github.com/sponsors/gvastethecreator">Apoyá el proyecto</a>
+      <span role="navigation" class="site-language" aria-label="Idioma"><a href="/waller/" lang="en" aria-label="English" hreflang="en">EN</a><a href="/waller/es/" lang="es" aria-label="Español" hreflang="es" aria-current="page">ES</a></span>
     </footer>
   </body>
 </html>

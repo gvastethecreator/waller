@@ -24,6 +24,11 @@ for (const path of [""]) {
     const image = html.match(/property="og:image" content="([^"]+)"/)[1];
     assert(image.startsWith(origin), image);
     assert(readFileSync(new URL(image.slice(origin.length), site)).length, image);
+    for (const [, src, width, height] of html.matchAll(/<img src="([^"]+\.png)"[^>]*width="(\d+)" height="(\d+)"/g)) {
+      const png = readFileSync(new URL(src, file));
+      assert.equal(png.readUInt32BE(16), Number(width), src);
+      assert.equal(png.readUInt32BE(20), Number(height), src);
+    }
   }
   assert.equal(titles.size, 2, "Translate both titles");
   assert.equal(descriptions.size, 2, "Translate both descriptions");

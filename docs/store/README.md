@@ -194,7 +194,7 @@ powershell -ExecutionPolicy Bypass -File .\native\scripts\SetPackageVersion.ps1 
 | Reinstall | App starts cleanly and does not inherit corrupt registration |
 | Standard user | Normal operation requires no elevation |
 | Offline | All core wallpaper operations remain available |
-| English UI | The English interface remains usable and complete |
+| English and Spanish UI | Both languages remain usable and complete |
 
 The existing Apply smoke changes wallpaper and restores it in `finally`. Keep that safeguard and record the pre/post wallpaper paths for Store release evidence.
 

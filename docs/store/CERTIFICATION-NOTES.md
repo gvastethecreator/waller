@@ -27,7 +27,7 @@ The **Apply** action changes the certification machine's current desktop wallpap
 7. Use **Save** to create a preset. Saving does not change the desktop.
 8. Use **Apply** to render and apply the active session. Applying changes Windows wallpaper assignments.
 9. Open preset management and verify load, rename, duplicate, and delete behavior.
-10. Confirm the English UI.
+10. Switch the language between English and Spanish in Settings.
 
 The app is fully testable with one monitor. A multi-monitor machine provides the most complete validation because each display can use an independent source and placement.
 

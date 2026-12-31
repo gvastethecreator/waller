@@ -72,10 +72,10 @@ Copy this file for each Store submission. Keep private account screenshots, cred
 | Tile | `[pass/fail]` | |
 | Save preset without Apply | `[pass/fail]` | |
 | Load/rename/duplicate/delete preset | `[pass/fail]` | |
-| Apply all | `[pass/fail]` | starting and final paths recorded |
+| Apply | `[pass/fail]` | starting and final paths recorded |
 | Apply cancellation | `[pass/fail]` | |
 | Settings round trip | `[pass/fail]` | |
-| English UI | `[pass/fail]` | |
+| English and Spanish UI | `[pass/fail]` | |
 | Upgrade from previous Store version | `[pass/fail/n-a]` | |
 | Presets/settings preserved | `[pass/fail/n-a]` | |
 | Uninstall | `[pass/fail]` | |
