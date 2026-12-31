@@ -124,7 +124,7 @@ public sealed partial class CoreArchitectureTests
     public void PresetNames_BuildsDuplicateNameFromRequestedOrSourceName()
     {
         Assert.Equal("Desk copy", PresetNames.DuplicateName("Desk", requestedName: null));
-        Assert.Equal("Focus copy", PresetNames.DuplicateName("Desk", "  Focus  "));
+        Assert.Equal("Copia de Desk", PresetNames.DuplicateName("Desk", "  Copia de Desk  "));
     }
 
     [Fact]

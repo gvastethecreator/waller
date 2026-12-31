@@ -4,16 +4,21 @@ namespace Waller.Native.Core.Sessions;
 
 public static class ApplyPreflight
 {
-    public static ApplyPreflightResult SkipMissingImageSources(ActiveSession session)
+    /// <summary>Targets the monitors with pending changes, leaving out those whose image is gone.</summary>
+    public static ApplyPreflightResult PendingWithoutMissingImages(ActiveSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
 
-        var skippedKeys = session.Monitors
+        var pendingKeys = session.PendingMonitorKeys;
+        var pending = session.Monitors
+            .Where(monitor => MonitorKeys.Contains(pendingKeys, monitor.Monitor.Identity.MonitorKey))
+            .ToList();
+        var skippedKeys = pending
             .Where(monitor => WallpaperSourceFiles.IsMissingImageFile(monitor.DesiredAssignment.Source))
             .Select(monitor => monitor.Monitor.Identity.MonitorKey)
             .ToMonitorKeySet();
 
-        var readyKeys = session.Monitors
+        var readyKeys = pending
             .Where(monitor => !MonitorKeys.Contains(skippedKeys, monitor.Monitor.Identity.MonitorKey))
             .Select(monitor => monitor.Monitor.Identity.MonitorKey)
             .ToMonitorKeySet();

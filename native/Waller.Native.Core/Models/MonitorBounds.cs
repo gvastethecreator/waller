@@ -46,8 +46,13 @@ public sealed record MonitorBounds
 
     /// <summary>The rectangle a Span image covers: every monitor set to Span, side by side.</summary>
     public static MonitorBounds? SpanArea(IEnumerable<MonitorSession> monitors) =>
+        SpanArea(monitors, monitor => monitor.DesiredAssignment);
+
+    internal static MonitorBounds? SpanArea(
+        IEnumerable<MonitorSession> monitors,
+        Func<MonitorSession, PresetAssignment?> assignment) =>
         Union(monitors
-            .Where(monitor => monitor.DesiredAssignment.Placement.FitMode == WallpaperFitMode.Span)
+            .Where(monitor => assignment(monitor)?.Placement.FitMode == WallpaperFitMode.Span)
             .Select(monitor => monitor.Monitor.Bounds));
 
     public static MonitorBounds? Union(IEnumerable<MonitorBounds> bounds)

@@ -22,7 +22,8 @@ public sealed record UserSettings
         int? WindowX,
         int? WindowY,
         Guid? LastSelectedPresetId,
-        bool ThemePreferenceWasSet = false)
+        bool ThemePreferenceWasSet = false,
+        bool LanguagePreferenceWasSet = false)
     {
         this.Theme = Theme;
         language = Language ?? string.Empty;
@@ -32,12 +33,13 @@ public sealed record UserSettings
         this.WindowY = WindowY;
         this.LastSelectedPresetId = PresetIds.NormalizeOptional(LastSelectedPresetId);
         this.ThemePreferenceWasSet = ThemePreferenceWasSet;
+        this.LanguagePreferenceWasSet = LanguagePreferenceWasSet;
     }
 
     public static UserSettings Default { get; } =
         new(
             AppThemePreference.Dark,
-            AppLanguages.English,
+            AppLanguages.Automatic,
             UserSettingsPolicy.DefaultWindowWidth,
             UserSettingsPolicy.DefaultWindowHeight,
             null,
@@ -52,6 +54,12 @@ public sealed record UserSettings
     /// do not contain this value and therefore migrate to the dark default.
     /// </summary>
     public bool ThemePreferenceWasSet { get; init; }
+
+    /// <summary>
+    /// Tracks whether the user explicitly chose a language. Versions that only
+    /// shipped English always wrote one, so without this it means automatic.
+    /// </summary>
+    public bool LanguagePreferenceWasSet { get; init; }
 
     public string Language
     {
@@ -97,6 +105,7 @@ public sealed record UserSettings
             Theme = theme,
             ThemePreferenceWasSet = true,
             Language = normalizedLanguage,
+            LanguagePreferenceWasSet = true,
             LastSelectedPresetId = PresetIds.NormalizeOptional(lastSelectedPresetId),
         };
     }

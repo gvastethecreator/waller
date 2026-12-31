@@ -60,7 +60,26 @@ public sealed record ActiveSession
             Array.Empty<PresetAssignment>());
     }
 
-    public bool HasPendingChanges => Monitors.Any(monitor => monitor.HasPendingChange);
+    public bool HasPendingChanges => PendingMonitorKeys.Count > 0;
+
+    /// <summary>
+    /// Monitors whose wallpaper an Apply would change. A Span image is cut to the
+    /// monitors that share it, so one joining or leaving changes the others too.
+    /// </summary>
+    public IReadOnlySet<string> PendingMonitorKeys
+    {
+        get
+        {
+            var spanMoved = MonitorBounds.SpanArea(Monitors)
+                != MonitorBounds.SpanArea(Monitors, monitor => monitor.LastAppliedAssignment);
+
+            return MonitorKeys.CreateSet(Monitors
+                .Where(monitor => monitor.HasPendingChange
+                    || monitor.ApplyStatus == MonitorApplyStatus.Error
+                    || (spanMoved && monitor.DesiredAssignment.Placement.FitMode == WallpaperFitMode.Span))
+                .Select(monitor => monitor.Monitor.Identity.MonitorKey));
+        }
+    }
 
     public ActiveSession WithSavedPreset(PresetIdentity preset)
     {

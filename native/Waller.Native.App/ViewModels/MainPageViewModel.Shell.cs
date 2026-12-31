@@ -1,12 +1,36 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Waller.Native.Core.Models;
 using Waller.Native.Core.Sessions;
-using Waller.Native.Workflows.Shell;
 
 namespace Waller.Native.App.ViewModels;
 
 public sealed partial class MainPageViewModel
 {
     private Task? initializeTask;
+
+    public ObservableCollection<MonitorTileViewModel> Monitors { get; } = [];
+
+    public ObservableCollection<MissingMonitorRowViewModel> MissingMonitors { get; } = [];
+
+    /// <summary>The last thing worth telling. A new instance each time, so the same text is told twice.</summary>
+    [ObservableProperty]
+    public partial Notice? Notice { get; private set; }
+
+    /// <summary>Waller looked for monitors, so an empty stage is a fact and not a wait.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNoMonitors))]
+    public partial bool HasDetected { get; private set; }
+
+    public bool HasNoMonitors => HasDetected && Monitors.Count == 0;
+
+    public bool HasMissingMonitors => MissingMonitors.Count > 0;
+
+    public bool CanEditSession => workspace.CanEditSession;
+
+    /// <summary>Asks before unsaved and unapplied edits are lost; set by the page, which can show a dialog.</summary>
+    internal Func<Task<bool>>? ConfirmDiscardChanges { get; set; }
 
     /// <summary>Runs once, whether the page loads or Waller started hidden in the tray.</summary>
     public Task InitializeAsync() => initializeTask ??= InitializeOnceAsync();
@@ -15,156 +39,159 @@ public sealed partial class MainPageViewModel
     {
         await LoadSettingsAsync();
         await LoadStartWithWindowsAsync();
-        await LoadCurrentSessionAsync(shellText.LoadedCurrentSetup);
-        await Presets.RefreshAsync(Presets.LastSelectedPresetId);
-        if (await Presets.LoadSelectedRotatingPresetAsync())
+        await DetectAsync();
+        if (await Presets.OpenRotatingPresetAsync())
         {
             Apply.ResumeSlideshow();
-            StatusText = Text.Format(Text.ResumedSlideshowFormat, Presets.SelectedPreset?.Name ?? string.Empty);
         }
+
+        await Presets.RefreshAsync();
     }
 
-    public void ReportInitializationFailure()
-    {
-        StatusText = shellText.StartupFailed;
-    }
+    internal void Report(string text, NoticeTone tone) => Notice = new Notice(text, tone);
+
+    internal void DismissNotice() => Notice = null;
+
+    internal void ReportInitializationFailure() => Report(Text.StartupFailed, NoticeTone.Error);
 
     [RelayCommand]
-    private async Task Refresh()
+    private async Task DetectMonitors()
     {
-        if (!CanStartApply
-            || (activeSession.HasPendingChanges
-                && Presets.ConfirmDiscardChanges is { } confirm
-                && !await confirm()))
+        if (!CanEditSession || !await MayDiscardChangesAsync())
         {
             return;
         }
 
-        await LoadCurrentSessionAsync(shellText.CurrentSetupRefreshed);
-        await Presets.RefreshAsync(activeSession.BasedOnPreset?.Id);
+        await DetectAsync();
+        await Presets.RefreshAsync();
+        Report(
+            Monitors.Count switch
+            {
+                0 => Text.NoMonitorsDetected,
+                1 => Text.MonitorsDetectedOne,
+                _ => Text.Format(Text.MonitorsDetectedFormat, Monitors.Count),
+            },
+            NoticeTone.Info);
     }
 
     [RelayCommand]
-    private void CloseTopModal()
+    private async Task RestorePrevious()
     {
-        switch (workspace.TopModal)
+        if (!CanEditSession || !await MayDiscardChangesAsync())
         {
-            case null:
-                break;
-            case ShellModal.DeleteConfirmation:
-            case ShellModal.ManagePresets:
-            case ShellModal.SaveAs:
-                Presets.CloseTopPresetModal(workspace.TopModal.Value);
-                break;
-            case ShellModal.Settings:
-                CloseSettings();
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(workspace.TopModal),
-                    workspace.TopModal,
-                    "Unknown shell modal layer.");
+            return;
         }
+
+        var restored = await restorePoints.RestoreSessionAsync(ActiveSession);
+        if (restored is null)
+        {
+            Report(Text.NothingToRestore, NoticeTone.Info);
+            return;
+        }
+
+        Presets.Forget();
+        workspace.ReplaceActiveSession(restored);
+        RefreshSession(followsPointer: false);
+        if (!ActiveSession.HasPendingChanges)
+        {
+            Report(Text.AlreadyRestored, NoticeTone.Info);
+            return;
+        }
+
+        await Apply.ApplyPendingCommand.ExecuteAsync(null);
     }
 
-    private async Task LoadCurrentSessionAsync(string successStatus)
+    private async Task DetectAsync()
     {
         var result = await CurrentSessionLoader.LoadAsync(primaryMonitorDetector, fallbackMonitorDetector);
+        Presets.Forget();
         workspace.ReplaceActiveSession(result.Session);
-
-        RefreshSessionSurface(selectFirst: true);
-        StatusText = shellText.CurrentSessionLoadResult(result.UsedFallback, successStatus, Monitors.Count);
+        RefreshSession(followsPointer: false);
+        HasDetected = true;
     }
 
-    private void RefreshSessionSurface(bool selectFirst)
-    {
-        RefreshRows(selectFirst);
-        NotifySessionSummaryChanged();
-    }
+    /// <summary>Edits that are neither on the desktop nor in a preset exist only here.</summary>
+    internal bool HasUnprotectedChanges => ActiveSession.HasUnsavedPresetChanges && ActiveSession.HasPendingChanges;
 
-    private void RefreshRows(bool selectFirst)
-    {
-        var projection = MonitorRowsProjector.ReplaceRows(
-            Monitors,
-            MissingMonitors,
-            activeSession,
-            Text,
-            Editor.SelectedMonitor?.MonitorKey,
-            selectFirst);
-        TopologyWidth = projection.TopologyWidth;
-        TopologyHeight = projection.TopologyHeight;
-        Editor.SelectProjectedMonitor(projection.SelectedMonitor);
-        NotifyRowsSurfaceChanged();
-    }
+    internal async Task<bool> MayDiscardChangesAsync() =>
+        !HasUnprotectedChanges
+        || ConfirmDiscardChanges is not { } confirm
+        || await confirm();
 
-    private void NotifyModalStateChanged()
+    /// <summary>Brings every tile in line with the session. Tiles stay the same objects, so views can animate.</summary>
+    private void RefreshSession(bool followsPointer)
     {
-        NotifyPropertiesChanged(ViewModelNotificationGroups.ModalState);
-        NotifyCommandStateChanged();
-    }
-
-    private bool TryOpenModal(ShellModal modal)
-    {
-        if (!workspace.TryOpenModal(modal))
+        var session = ActiveSession;
+        var pending = session.PendingMonitorKeys;
+        var spanArea = MonitorBounds.SpanArea(session.Monitors);
+        for (var index = 0; index < session.Monitors.Count; index++)
         {
-            return false;
+            var monitor = session.Monitors[index];
+            var key = monitor.Monitor.Identity.MonitorKey;
+            var current = Monitors.Skip(index).FirstOrDefault(tile => MonitorKeys.Equals(tile.MonitorKey, key));
+            if (current is null)
+            {
+                current = new MonitorTileViewModel(monitor, Text);
+                Monitors.Insert(index, current);
+            }
+            else if (Monitors.IndexOf(current) is var from && from != index)
+            {
+                Monitors.Move(from, index);
+            }
+
+            if (!Apply.IsApplying)
+            {
+                current.Progress = null;
+            }
+
+            current.Update(monitor, spanArea, pending.Contains(key), Text, followsPointer);
         }
 
-        NotifyModalLayerChanged(modal);
-        NotifyModalStateChanged();
-        return true;
-    }
-
-    private bool TryCloseModal(ShellModal modal)
-    {
-        if (workspace.TopModal != modal || !workspace.TryCloseTopModal(out _))
+        while (Monitors.Count > session.Monitors.Count)
         {
-            return false;
+            Monitors.RemoveAt(Monitors.Count - 1);
         }
 
-        NotifyModalLayerChanged(modal);
-        NotifyModalStateChanged();
-        return true;
+        RefreshMissingMonitors(session.MissingAssignments);
+        Editor.Select(Monitors.FirstOrDefault(tile => ReferenceEquals(tile, Editor.SelectedMonitor)) ?? Monitors.FirstOrDefault());
+        RefreshSurface();
     }
 
-    private void NotifyModalLayerChanged(ShellModal modal)
+    private void RefreshMissingMonitors(IReadOnlyList<PresetAssignment> assignments)
     {
-        var properties = modal switch
+        if (MissingMonitors.Select(row => row.Assignment).SequenceEqual(assignments))
         {
-            ShellModal.Settings => ViewModelNotificationGroups.SettingsModalSurface,
-            _ => throw new ArgumentOutOfRangeException(nameof(modal), modal, "Modal is not owned by MainPageViewModel."),
-        };
+            return;
+        }
 
-        NotifyPropertiesChanged(properties);
-    }
-
-    private void NotifyRowsSurfaceChanged()
-    {
-        NotifyPropertiesChanged(ViewModelNotificationGroups.RowsSurface);
-    }
-
-    private void NotifyCommandStateChanged()
-    {
-        NotifyPropertiesChanged(ViewModelNotificationGroups.CommandState);
-        Apply.NotifyWorkspaceStateChanged();
-        Editor.NotifyWorkspaceStateChanged();
-        Presets.NotifyWorkspaceStateChanged();
-    }
-
-    private void NotifySessionSummaryChanged() =>
-        NotifyPropertiesChanged(ViewModelNotificationGroups.SessionSummarySurface);
-
-    private void NotifyPropertiesChanged(params string[] propertyNames)
-    {
-        NotifyPropertiesChanged((IEnumerable<string>)propertyNames);
-    }
-
-    private void NotifyPropertiesChanged(IEnumerable<string> propertyNames)
-    {
-        foreach (var propertyName in ViewModelNotificationGroups.Require(propertyNames))
+        MissingMonitors.Clear();
+        foreach (var assignment in assignments)
         {
-            OnPropertyChanged(propertyName);
+            MissingMonitors.Add(new MissingMonitorRowViewModel(assignment));
+        }
+
+        OnPropertyChanged(nameof(HasMissingMonitors));
+    }
+
+    private void RefreshSurface()
+    {
+        foreach (var row in MissingMonitors)
+        {
+            row.Update(Text, Editor.SelectedMonitor);
+        }
+
+        OnPropertyChanged(nameof(HasNoMonitors));
+        OnPropertyChanged(nameof(CanEditSession));
+        Apply.Refresh();
+        Editor.Refresh();
+        Presets.Refresh();
+    }
+
+    private void ShowApplyProgress(ApplyProgress progress)
+    {
+        if (Monitors.FirstOrDefault(tile => tile.MonitorKey == progress.MonitorKey) is { } tile)
+        {
+            tile.Progress = progress.Status;
         }
     }
-
 }

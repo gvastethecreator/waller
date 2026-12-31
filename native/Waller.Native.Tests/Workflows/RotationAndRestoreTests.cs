@@ -60,6 +60,15 @@ public sealed class RotationAndRestoreTests : IDisposable
         Assert.Empty(slideshow.DueMonitorKeys(applied, Noon.AddMinutes(10)));
         Assert.Equal(new[] { "DISPLAY-1" }, slideshow.DueMonitorKeys(applied, Noon.AddMinutes(30)));
 
+        var edited = Session(WallpaperSource.FromFolder(root, 5));
+        edited = edited with
+        {
+            Monitors = [edited.Monitors[0] with { LastAppliedAssignment = applied.Monitors[0].LastAppliedAssignment }],
+        };
+        Assert.Empty(slideshow.DueMonitorKeys(edited, Noon.AddHours(1)));
+        slideshow.Resume(applied);
+        Assert.Empty(slideshow.DueMonitorKeys(edited, Noon.AddHours(2)));
+
         var resumed = new SlideshowWorkflow();
         resumed.Resume(notApplied);
         Assert.Equal(new[] { "DISPLAY-1" }, resumed.DueMonitorKeys(notApplied, Noon));

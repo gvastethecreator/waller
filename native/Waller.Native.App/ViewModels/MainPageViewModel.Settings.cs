@@ -1,79 +1,115 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Waller.Native.Workflows.Shell;
+using Microsoft.UI.Xaml;
+using Waller.Native.App.Platform;
+using Waller.Native.Core.Settings;
 
 namespace Waller.Native.App.ViewModels;
 
+/// <summary>Settings take effect and are saved as soon as they change.</summary>
 public sealed partial class MainPageViewModel
 {
-    [RelayCommand]
-    private void OpenSettings()
+    private bool isLoadingSettings;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RequestedTheme))]
+    public partial AppThemePreference Theme { get; set; } = AppThemePreference.Dark;
+
+    [ObservableProperty]
+    public partial string Language { get; set; } = AppLanguages.Automatic;
+
+    [ObservableProperty]
+    public partial bool StartsWithWindows { get; private set; }
+
+    public LocalizedText Text { get; private set; } =
+        LocalizedText.For(AppLanguages.Automatic, SystemLanguage.Current);
+
+    public ElementTheme RequestedTheme => ThemePreferenceMapper.ToElementTheme(Theme);
+
+    partial void OnThemeChanged(AppThemePreference value) => _ = SaveSettingsAsync();
+
+    partial void OnLanguageChanged(string value)
     {
-        if (!CanUseShellCommands)
+        Text = LocalizedText.For(value, SystemLanguage.Current);
+        OnPropertyChanged(nameof(Text));
+        RefreshSession(followsPointer: false);
+        _ = SaveSettingsAsync();
+    }
+
+    [RelayCommand]
+    private void ClearCache()
+    {
+        var result = localData.RenderedWallpapers.Clear();
+        Report(
+            result.HasFailures
+                ? Text.Format(Text.CachePartiallyClearedFormat, result.Deleted, result.Failed)
+                : Text.Format(Text.CacheClearedFormat, result.Deleted),
+            NoticeTone.Info);
+    }
+
+    internal async Task SetStartsWithWindowsAsync(bool requested)
+    {
+        if (requested == StartsWithWindows)
         {
             return;
         }
 
-        if (TryOpenModal(ShellModal.Settings))
+        try
         {
-            StatusText = shellText.SettingsOpened;
+            StartsWithWindows = await StartupRegistration.SetEnabledAsync(requested);
         }
-    }
-
-    [RelayCommand]
-    private void CloseSettings()
-    {
-        TryCloseModal(ShellModal.Settings);
-    }
-
-    [RelayCommand]
-    private async Task SaveSettings()
-    {
-        if (!CanUseModalActions)
+        catch (Exception)
         {
-            return;
+            StartsWithWindows = !requested;
         }
 
-        var request = SettingsSaveRequest.FromSelection(
-            SelectedThemePreference,
-            SelectedLanguage,
-            Presets.SelectedPreset);
-        var result = await localState.SaveSettingsAsync(request);
-        StatusText = result.StatusText(shellText);
-        if (result.TryGetSavedLastSelectedPresetId(out var savedLastSelectedPresetId))
+        if (StartsWithWindows != requested)
         {
-            Presets.SetLastSelectedPresetId(savedLastSelectedPresetId);
+            // The switch already moved; put it back where Windows left the setting.
+            OnPropertyChanged(nameof(StartsWithWindows));
+            Report(Text.StartWithWindowsFailed, NoticeTone.Error);
         }
-    }
-
-    [RelayCommand]
-    private void ClearRenderedCache()
-    {
-        if (!CanUseModalActions)
-        {
-            return;
-        }
-
-        var result = localState.ClearRenderedCache();
-        StatusText = shellText.RenderedCacheClearSummary(result);
     }
 
     private async Task LoadSettingsAsync()
     {
-        var draft = await localState.LoadSettingsDraftAsync();
-        SelectedThemePreference = draft.Theme;
-        SelectedLanguage = draft.Language;
-        Presets.SetLastSelectedPresetId(draft.LastSelectedPresetId);
+        var settings = await userSettings.LoadAsync();
+        isLoadingSettings = true;
+        try
+        {
+            Theme = settings.Theme;
+            Language = settings.Language;
+            Presets.LastSelectedPresetId = settings.LastSelectedPresetId;
+        }
+        finally
+        {
+            isLoadingSettings = false;
+        }
     }
 
-    private void RefreshSettingOptions()
+    private async Task LoadStartWithWindowsAsync()
     {
-        var selection = LocalizedOptionSelections.RefreshSettings(
-            ThemeOptions,
-            LanguageOptions,
-            Text,
-            SelectedThemePreference,
-            SelectedLanguage);
-        SelectedThemeOption = selection.Theme;
-        SelectedLanguageOption = selection.Language;
+        try
+        {
+            StartsWithWindows = await StartupRegistration.IsEnabledAsync();
+        }
+        catch (Exception)
+        {
+            StartsWithWindows = false;
+        }
+    }
+
+    private async Task SaveSettingsAsync()
+    {
+        if (isLoadingSettings)
+        {
+            return;
+        }
+
+        var result = await userSettings.UpdatePreferencesAsync(Theme, Language, Presets.LastSelectedPresetId);
+        if (!result.Succeeded)
+        {
+            Report(Text.LocalDataWriteFailed, NoticeTone.Error);
+        }
     }
 }

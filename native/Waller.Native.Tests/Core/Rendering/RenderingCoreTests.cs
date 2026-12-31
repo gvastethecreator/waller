@@ -631,4 +631,30 @@ public sealed partial class CoreArchitectureTests
 
         Assert.Equal(ApplyErrorCodes.WallpaperApplyFailed, error.ErrorCode);
     }
+
+    [Theory]
+    [InlineData(WallpaperFitMode.Cover)]
+    [InlineData(WallpaperFitMode.Contain)]
+    [InlineData(WallpaperFitMode.Center)]
+    [InlineData(WallpaperFitMode.Span)]
+    public void WallpaperFraming_MoveToLandsWhereItWasDropped(WallpaperFitMode fit)
+    {
+        var monitor = new MonitorBounds(0, 0, 1920, 1080);
+        var desktop = new MonitorBounds(-1080, -200, 3000, 1920);
+        var placement = new WallpaperPlacement(fit, WallpaperAnchor.TopLeft);
+        var framing = WallpaperFraming.Create(4000, 1000, monitor, desktop, placement);
+
+        Assert.True(framing.CanPan);
+        Assert.InRange(framing.X, framing.MinX, framing.MaxX);
+
+        var targetX = framing.MinX + ((framing.MaxX - framing.MinX) * 0.3);
+        var moved = framing.MoveTo(placement, targetX, framing.Y);
+        var result = WallpaperFraming.Create(4000, 1000, monitor, desktop, moved);
+
+        // Offsets are whole percents, so the image lands within half a step.
+        var step = (framing.MaxX - framing.MinX) / 200;
+        Assert.InRange(result.X, targetX - step - 1, targetX + step + 1);
+        Assert.Equal(WallpaperAnchor.Center, moved.Anchor);
+        Assert.False(WallpaperFraming.Create(4000, 1000, monitor, desktop, placement with { FitMode = WallpaperFitMode.Tile }).CanPan);
+    }
 }

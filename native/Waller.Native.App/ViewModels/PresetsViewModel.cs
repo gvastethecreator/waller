@@ -1,7 +1,8 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Microsoft.UI.Xaml;
+using CommunityToolkit.Mvvm.Input;
 using Waller.Native.Core.Models;
+using Waller.Native.Core.Presets;
 using Waller.Native.Workflows.Presets;
 using Waller.Native.Workflows.Settings;
 using Waller.Native.Workflows.Shell;
@@ -14,229 +15,334 @@ public sealed partial class PresetsViewModel : ObservableObject
     private readonly UserSettingsWorkflow userSettings;
     private readonly IShellWorkspace workspace;
     private readonly Func<LocalizedText> text;
-    private readonly Action<string> reportStatus;
-    private readonly Action<bool> refreshSessionSurface;
-    private readonly Action notifySessionSummary;
-    private readonly Action notifyWorkspaceState;
-    private readonly PresetTextPresenter presetText;
-    private readonly ShellStatusTextPresenter shellText;
-    private Preset? selectedPresetRecord;
-    private PresetDeleteConfirmation? pendingDeletePreset;
-    private bool isChangingSelection;
-    private int selectionVersion;
-    private Task selectionTask = Task.CompletedTask;
+    private readonly Action<string, NoticeTone> report;
+    private readonly Action<bool> refreshSession;
+    private readonly Func<Task<bool>> mayDiscardChanges;
+    private Preset? openPreset;
+    private int listVersion;
 
     internal PresetsViewModel(
         PresetWorkflow workflow,
         UserSettingsWorkflow userSettings,
         IShellWorkspace workspace,
         Func<LocalizedText> text,
-        Action<string> reportStatus,
-        Action<bool> refreshSessionSurface,
-        Action notifySessionSummary,
-        Action notifyWorkspaceState)
+        Action<string, NoticeTone> report,
+        Action<bool> refreshSession,
+        Func<Task<bool>> mayDiscardChanges)
     {
         ArgumentNullException.ThrowIfNull(workflow);
         ArgumentNullException.ThrowIfNull(userSettings);
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(text);
-        ArgumentNullException.ThrowIfNull(reportStatus);
-        ArgumentNullException.ThrowIfNull(refreshSessionSurface);
-        ArgumentNullException.ThrowIfNull(notifySessionSummary);
-        ArgumentNullException.ThrowIfNull(notifyWorkspaceState);
-
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(refreshSession);
+        ArgumentNullException.ThrowIfNull(mayDiscardChanges);
         this.workflow = workflow;
         this.userSettings = userSettings;
         this.workspace = workspace;
-        this.text = LocalizedTextSource.Require(text);
-        this.reportStatus = reportStatus;
-        this.refreshSessionSurface = refreshSessionSurface;
-        this.notifySessionSummary = notifySessionSummary;
-        this.notifyWorkspaceState = notifyWorkspaceState;
-        presetText = new PresetTextPresenter(this.text);
-        shellText = new ShellStatusTextPresenter(this.text);
+        this.text = text;
+        this.report = report;
+        this.refreshSession = refreshSession;
+        this.mayDiscardChanges = mayDiscardChanges;
     }
 
-    public ObservableCollection<PresetMenuItem> Items { get; } = [];
-
-    public ObservableCollection<PresetMenuItem> ManagedItems { get; } = [];
-
-    [ObservableProperty]
-    public partial PresetMenuItem? SelectedPreset { get; set; }
-
-    [ObservableProperty]
-    public partial string PresetNameDraft { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial PresetMenuItem? SelectedManagedPreset { get; set; }
-
-    [ObservableProperty]
-    public partial string ManagedPresetNameDraft { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string SaveAsPresetNameDraft { get; set; } = string.Empty;
+    /// <summary>The desktop as it is, then every saved preset.</summary>
+    public ObservableCollection<PresetItemViewModel> Items { get; } = [];
 
     public LocalizedText Text => text();
 
-    public Guid? LastSelectedPresetId { get; private set; }
+    public string CurrentName => workspace.ActiveSession.BasedOnPreset?.Name ?? Text.CurrentSetup;
 
-    public bool CanUseShellCommands => workspace.CanUseShellCommands;
+    public bool HasUnsavedChanges =>
+        workspace.ActiveSession is { BasedOnPreset: not null, HasUnsavedPresetChanges: true };
 
-    public bool CanMutateManagedPresets => workspace.CanMutateManagedPresets;
+    public string CurrentLabel => HasUnsavedChanges ? $"{CurrentName} •" : CurrentName;
 
-    public bool CanUseModalActions => workspace.CanUseModalActions;
+    public string AccessibleName => HasUnsavedChanges ? Text.Format(Text.UnsavedPresetFormat, CurrentName) : CurrentName;
 
-    public bool IsSaveAsOpen => workspace.IsModalOpen(ShellModal.SaveAs);
+    public bool CanUsePresets => workspace.CanEditSession;
 
-    public bool IsManagePresetsOpen => workspace.IsModalOpen(ShellModal.ManagePresets);
+    public bool CanSave => CanUsePresets && workspace.ActiveSession.Monitors.Count > 0;
 
-    public bool IsDeleteConfirmationOpen => workspace.IsModalOpen(ShellModal.DeleteConfirmation);
+    /// <summary>The list ends with a name field while a new preset is being saved.</summary>
+    [ObservableProperty]
+    public partial bool IsNamingNew { get; set; }
 
-    public Visibility SaveAsVisibility => VisibilityStates.When(IsSaveAsOpen);
+    [ObservableProperty]
+    public partial string NewName { get; set; } = string.Empty;
 
-    public Visibility ManagePresetsVisibility => VisibilityStates.When(IsManagePresetsOpen);
+    /// <summary>Save has no preset to write to and needs a name.</summary>
+    internal event Action? NameNeeded;
 
-    public Visibility DeleteConfirmationVisibility => VisibilityStates.When(IsDeleteConfirmationOpen);
+    internal Guid? LastSelectedPresetId { get; set; }
 
-    public Visibility ManagedPresetEmptyVisibility =>
-        VisibilityStates.When(ManagedItems.Count == 0);
-
-    public string DeleteConfirmationMessage =>
-        pendingDeletePreset?.Message(Text) ?? Text.DeleteSelectedPreset;
-
-    internal void SetLastSelectedPresetId(Guid? presetId)
+    /// <summary>Reads the saved presets again. A slower, older read never replaces a newer one.</summary>
+    public async Task RefreshAsync()
     {
-        LastSelectedPresetId = PresetIds.NormalizeOptional(presetId);
-    }
-
-    internal void NotifyWorkspaceStateChanged()
-    {
-        OnPropertyChanged(nameof(CanUseShellCommands));
-        OnPropertyChanged(nameof(CanMutateManagedPresets));
-        OnPropertyChanged(nameof(CanUseModalActions));
-        OnPropertyChanged(nameof(IsSaveAsOpen));
-        OnPropertyChanged(nameof(IsManagePresetsOpen));
-        OnPropertyChanged(nameof(IsDeleteConfirmationOpen));
-        OnPropertyChanged(nameof(SaveAsVisibility));
-        OnPropertyChanged(nameof(ManagePresetsVisibility));
-        OnPropertyChanged(nameof(DeleteConfirmationVisibility));
-    }
-
-    internal void RefreshLocalizedSurface()
-    {
-        isChangingSelection = true;
-        try
-        {
-            SelectedPreset = PresetMenuLists.ReplaceCurrentSetupName(
-                Items,
-                SelectedPreset,
-                Text.CurrentSetup);
-        }
-        finally
-        {
-            isChangingSelection = false;
-        }
-
-        OnPropertyChanged(nameof(Text));
-        OnPropertyChanged(nameof(DeleteConfirmationMessage));
-        OnPropertyChanged(nameof(ManagedPresetEmptyVisibility));
-    }
-
-    internal void CloseTopPresetModal(ShellModal modal)
-    {
-        switch (modal)
-        {
-            case ShellModal.DeleteConfirmation:
-                ClearPendingDeletePreset();
-                break;
-            case ShellModal.ManagePresets:
-                CloseManagePresets();
-                break;
-            case ShellModal.SaveAs:
-                CloseSaveAs();
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(modal), modal, "Modal is not owned by Presets.");
-        }
-    }
-
-    private ActiveSession activeSession => workspace.ActiveSession;
-
-    private void SetStatus(string value) => reportStatus(value);
-
-    private bool TryOpenModal(ShellModal modal)
-    {
-        if (!workspace.TryOpenModal(modal))
-        {
-            return false;
-        }
-
-        NotifyWorkspaceStateChanged();
-        notifyWorkspaceState();
-        return true;
-    }
-
-    private bool TryCloseModal(ShellModal modal)
-    {
-        if (workspace.TopModal != modal || !workspace.TryCloseTopModal(out _))
-        {
-            return false;
-        }
-
-        NotifyWorkspaceStateChanged();
-        notifyWorkspaceState();
-        return true;
-    }
-
-    private void ClearPendingDeletePreset()
-    {
-        pendingDeletePreset = null;
-        TryCloseModal(ShellModal.DeleteConfirmation);
-        OnPropertyChanged(nameof(DeleteConfirmationMessage));
-        OnPropertyChanged(nameof(DeleteConfirmationVisibility));
-    }
-
-    /// <summary>Asks before Current setup drops unapplied edits; set by the page that can show a dialog.</summary>
-    internal Func<Task<bool>>? ConfirmDiscardChanges { get; set; }
-
-    partial void OnSelectedPresetChanged(PresetMenuItem? oldValue, PresetMenuItem? newValue)
-    {
-        if (newValue is null || isChangingSelection)
+        var version = ++listVersion;
+        var presets = await workflow.ListAsync();
+        if (version != listVersion)
         {
             return;
         }
 
-        var loadVersion = ++selectionVersion;
-        selectionTask = newValue.IsCurrentSetup && activeSession.HasPendingChanges && ConfirmDiscardChanges is { } confirm
-            ? ConfirmThenLoadAsync(confirm, oldValue, newValue, loadVersion)
-            : LoadSelectedPresetAsync(newValue, loadVersion);
+        var session = workspace.ActiveSession;
+        Items.Clear();
+        Items.Add(new PresetItemViewModel(
+            id: null,
+            Text.CurrentSetup,
+            session.Monitors.Select(monitor => monitor.LastAppliedAssignment ?? monitor.DesiredAssignment).ToList(),
+            session.BasedOnPreset is null,
+            Text));
+        foreach (var preset in presets)
+        {
+            Items.Add(new PresetItemViewModel(
+                preset.Id,
+                preset.Name,
+                preset.Assignments,
+                session.BasedOnPreset?.Id == preset.Id,
+                Text));
+        }
     }
 
-    private async Task ConfirmThenLoadAsync(
-        Func<Task<bool>> confirm,
-        PresetMenuItem? previous,
-        PresetMenuItem next,
-        int loadVersion)
+    /// <summary>
+    /// Opens the remembered preset at startup when it rotates a Folder, so its
+    /// slideshow keeps running after sign-in. Other presets stay closed.
+    /// </summary>
+    internal async Task<bool> OpenRotatingPresetAsync()
     {
-        if (await confirm())
+        if (LastSelectedPresetId is not { } presetId)
         {
-            await LoadSelectedPresetAsync(next, loadVersion);
+            return false;
+        }
+
+        var result = await workflow.SelectAsync(workspace.ActiveSession, presetId);
+        if (!result.TryGetValue(out var selection)
+            || !selection.Session.Monitors.Any(monitor =>
+                monitor.DesiredAssignment.Source.Kind == WallpaperSourceKind.Folder))
+        {
+            return false;
+        }
+
+        openPreset = selection.SelectedPreset;
+        workspace.ReplaceActiveSession(selection.Session);
+        refreshSession(false);
+        return true;
+    }
+
+    [RelayCommand]
+    private async Task Load(PresetItemViewModel? item)
+    {
+        if (item is null || !CanUsePresets || !await mayDiscardChanges())
+        {
             return;
         }
 
-        isChangingSelection = true;
+        PresetOperationResult<PresetSelection> result;
         try
         {
-            SelectedPreset = previous;
+            result = await workflow.SelectAsync(workspace.ActiveSession, item.Id);
         }
-        finally
+        catch (Exception)
         {
-            isChangingSelection = false;
+            report(Text.PresetLoadFailed, NoticeTone.Error);
+            return;
+        }
+
+        if (!result.TryGetValue(out var selection))
+        {
+            await PresentFailureAsync(result.Status);
+            return;
+        }
+
+        if (!CanUsePresets)
+        {
+            return;
+        }
+
+        openPreset = selection.SelectedPreset;
+        workspace.ReplaceActiveSession(selection.Session);
+        refreshSession(false);
+        await RememberAsync(selection.SelectedPreset?.Id);
+        report(
+            selection.SelectedPreset is { } preset ? Text.Format(Text.LoadedPresetFormat, preset.Name) : Text.CurrentSetup,
+            NoticeTone.Quiet);
+    }
+
+    /// <summary>Writes the open preset, or asks for a name when there is none.</summary>
+    [RelayCommand]
+    private async Task Save()
+    {
+        if (!CanSave)
+        {
+            return;
+        }
+
+        if (workspace.ActiveSession.BasedOnPreset is null || openPreset is null)
+        {
+            SaveAs();
+            return;
+        }
+
+        await PresentSavedAsync(await workflow.SaveExistingAsync(workspace.ActiveSession, openPreset));
+    }
+
+    [RelayCommand]
+    private void SaveAs()
+    {
+        if (CanSave)
+        {
+            NewName = PresetNames.DefaultName(DateTimeOffset.Now);
+            IsNamingNew = true;
+            NameNeeded?.Invoke();
         }
     }
 
-    partial void OnSelectedManagedPresetChanged(PresetMenuItem? value)
+    /// <summary>Saves the session as a new preset; false keeps the name field open.</summary>
+    internal async Task<bool> SaveNewAsync()
     {
-        ManagedPresetNameDraft = ManagedPresetSelection.NameDraft(value);
+        if (!CanSave || string.IsNullOrWhiteSpace(NewName))
+        {
+            return false;
+        }
+
+        var saved = await PresentSavedAsync(await workflow.SaveAsAsync(workspace.ActiveSession, NewName));
+        IsNamingNew = !saved;
+        return saved;
+    }
+
+    internal static void BeginRename(PresetItemViewModel item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        item.NameDraft = item.Name;
+        item.IsRenaming = item.IsPreset;
+    }
+
+    /// <summary>Renames and returns the id of the row to go back to, or null when it is gone.</summary>
+    internal async Task<Guid?> RenameAsync(PresetItemViewModel item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Id is not { } id || !CanUsePresets || string.IsNullOrWhiteSpace(item.NameDraft))
+        {
+            return item.Id;
+        }
+
+        var result = await workflow.RenameAsync(id, item.NameDraft);
+        if (!result.TryGetValue(out var renamed))
+        {
+            await PresentFailureAsync(result.Status);
+            return result.Status == PresetOperationStatus.Missing ? null : id;
+        }
+
+        if (workspace.ActiveSession.BasedOnPreset?.Id == renamed.Id)
+        {
+            openPreset = renamed;
+            workspace.ReplaceActiveSession(workspace.ActiveSession with { BasedOnPreset = renamed.Identity });
+            Refresh();
+        }
+
+        await RefreshAsync();
+        return id;
+    }
+
+    internal async Task<Guid?> DuplicateAsync(PresetItemViewModel item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Id is not { } id || !CanUsePresets)
+        {
+            return item.Id;
+        }
+
+        var result = await workflow.DuplicateAsync(id, Text.Format(Text.CopyNameFormat, item.Name));
+        if (!result.TryGetValue(out var duplicate))
+        {
+            await PresentFailureAsync(result.Status);
+            return id;
+        }
+
+        await RefreshAsync();
+        return duplicate.Id;
+    }
+
+    /// <summary>Asks in the row; only <see cref="DeleteAsync"/> deletes.</summary>
+    internal void RequestDelete(PresetItemViewModel item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        foreach (var other in Items)
+        {
+            other.IsConfirmingDelete = item.IsPreset && ReferenceEquals(other, item);
+        }
+    }
+
+    internal async Task DeleteAsync(PresetItemViewModel item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item is not { IsConfirmingDelete: true, Id: { } id } || !CanUsePresets)
+        {
+            return;
+        }
+
+        var result = await workflow.DeleteAsync(workspace.ActiveSession, id);
+        if (!result.TryGetValue(out var deletion))
+        {
+            item.IsConfirmingDelete = false;
+            await PresentFailureAsync(result.Status);
+            return;
+        }
+
+        if (deletion.DeletedActivePreset)
+        {
+            openPreset = null;
+            workspace.ReplaceActiveSession(deletion.Session);
+            refreshSession(false);
+        }
+
+        if (LastSelectedPresetId == id)
+        {
+            await RememberAsync(null);
+        }
+
+        await RefreshAsync();
+        report(Text.Format(Text.DeletedPresetFormat, item.Name), NoticeTone.Quiet);
+    }
+
+    /// <summary>The session, the language or a running Apply changed.</summary>
+    internal void Refresh() => OnPropertyChanged(string.Empty);
+
+    internal void Forget() => openPreset = null;
+
+    private async Task<bool> PresentSavedAsync(PresetOperationResult<Preset> result)
+    {
+        if (!result.TryGetValue(out var saved))
+        {
+            await PresentFailureAsync(result.Status);
+            return false;
+        }
+
+        openPreset = saved;
+        workspace.ReplaceActiveSession(workspace.ActiveSession.WithSavedPreset(saved.Identity));
+        refreshSession(false);
+        await RememberAsync(saved.Id);
+        await RefreshAsync();
+        report(Text.Format(Text.SavedPresetFormat, saved.Name), NoticeTone.Info);
+        return true;
+    }
+
+    private async Task RememberAsync(Guid? presetId)
+    {
+        LastSelectedPresetId = presetId;
+        var result = await userSettings.UpdateLastSelectedPresetAsync(presetId);
+        if (!result.Succeeded)
+        {
+            report(Text.LocalDataWriteFailed, NoticeTone.Error);
+        }
+    }
+
+    private async Task PresentFailureAsync(PresetOperationStatus status)
+    {
+        report(
+            status == PresetOperationStatus.Missing ? Text.PresetNotFound : Text.LocalDataWriteFailed,
+            NoticeTone.Error);
+        await RefreshAsync();
     }
 }

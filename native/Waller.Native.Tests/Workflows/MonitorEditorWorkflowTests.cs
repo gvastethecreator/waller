@@ -86,6 +86,36 @@ public sealed class MonitorEditorWorkflowTests
     }
 
     [Fact]
+    public void ChoosingSpan_TakesEveryMonitorAndLeavingItFreesOnlyOne()
+    {
+        var session = ActiveSession.FromMonitors([
+            Snapshot("DISPLAY-1", 0),
+            Snapshot("DISPLAY-2", 1920),
+        ]);
+        var span = new MonitorEditorDraft(
+            WallpaperSourceKind.SolidColor,
+            ImagePath: null,
+            ColorHex: "#445566",
+            WallpaperFitMode.Span,
+            WallpaperAnchor.Center);
+
+        Assert.True(workflow.Update(session, "DISPLAY-1", span).TryGetUpdatedSession(out var spanned));
+        Assert.All(spanned.Monitors, monitor =>
+        {
+            Assert.Equal("#445566", monitor.DesiredAssignment.Source.ColorHex);
+            Assert.Equal(WallpaperFitMode.Span, monitor.DesiredAssignment.Placement.FitMode);
+        });
+
+        Assert.True(workflow.Update(spanned, "DISPLAY-2", span with { FitMode = WallpaperFitMode.Cover })
+            .TryGetUpdatedSession(out var freed));
+        Assert.Equal(WallpaperFitMode.Span, freed.Monitors[0].DesiredAssignment.Placement.FitMode);
+        Assert.Equal(WallpaperFitMode.Cover, freed.Monitors[1].DesiredAssignment.Placement.FitMode);
+    }
+
+    private static MonitorSnapshot Snapshot(string key, int x) =>
+        new(new MonitorIdentity(key, key, 1, 1920, 1080, x, 0), key, WallpaperSource.Empty, WallpaperPlacement.Default);
+
+    [Fact]
     public void ForgetDisconnected_RemovesOnlyRequestedAssignment()
     {
         var session = WithMissingAssignments(

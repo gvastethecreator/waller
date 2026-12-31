@@ -142,20 +142,6 @@ function Invoke-WallerElementByAutomationId {
     $pattern.Invoke()
 }
 
-function Open-WallerMoreMenu {
-    param([System.Windows.Automation.AutomationElement]$Root)
-
-    for ($attempt = 0; $attempt -lt 2; $attempt++) {
-        Invoke-WallerElementByAutomationId -Root $Root -AutomationId "MoreButton"
-        Start-Sleep -Milliseconds 350
-        if (Find-WallerElementByAutomationId -Root $Root -AutomationId "SettingsButton") {
-            return
-        }
-    }
-
-    throw "More menu did not expose its commands."
-}
-
 function Set-WallerSettingsPathFromLaunch {
     param([string]$Aumid)
 
@@ -206,158 +192,14 @@ function Restore-WallerSettings {
     }
 }
 
-function Select-WallerComboBoxItemByName {
-    param(
-        [System.Windows.Automation.AutomationElement]$Root,
-        [string]$AutomationId,
-        [string[]]$Names,
-        [switch]$UseLastItemKeyboardFallback,
-        [switch]$SkipSelectionVerification
-    )
-
-    $comboBox = Wait-WallerElementByAutomationId -Root $Root -AutomationId $AutomationId
-    if (-not $comboBox.Current.IsEnabled) {
-        throw "UI Automation element is disabled: $AutomationId."
-    }
-
-    $expandPattern = $null
-    if (-not $comboBox.TryGetCurrentPattern(
-        [System.Windows.Automation.ExpandCollapsePattern]::Pattern,
-        [ref]$expandPattern)) {
-        throw "UI Automation element does not support ExpandCollapsePattern: $AutomationId."
-    }
-
-    $expandPattern.Expand()
-    Start-Sleep -Milliseconds 250
-
-    $processId = $Root.Current.ProcessId
-    foreach ($name in $Names) {
-        $condition = [System.Windows.Automation.AndCondition]::new(
-            [System.Windows.Automation.PropertyCondition]::new(
-                [System.Windows.Automation.AutomationElement]::NameProperty,
-                $name),
-            [System.Windows.Automation.PropertyCondition]::new(
-                [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-                [System.Windows.Automation.ControlType]::ListItem),
-            [System.Windows.Automation.PropertyCondition]::new(
-                [System.Windows.Automation.AutomationElement]::ProcessIdProperty,
-                $processId))
-
-        $item = $comboBox.FindFirst(
-            [System.Windows.Automation.TreeScope]::Descendants,
-            $condition)
-        if (-not $item) {
-            $item = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst(
-                [System.Windows.Automation.TreeScope]::Descendants,
-                $condition)
-        }
-        if (-not $item) {
-            continue
-        }
-
-        $item.SetFocus()
-        Start-Sleep -Milliseconds 100
-
-        $selectionPattern = $null
-        if ($item.TryGetCurrentPattern(
-            [System.Windows.Automation.SelectionItemPattern]::Pattern,
-            [ref]$selectionPattern)) {
-            $selectionPattern.Select()
-        }
-        else {
-            $invokePattern = $null
-            if (-not $item.TryGetCurrentPattern(
-                [System.Windows.Automation.InvokePattern]::Pattern,
-                [ref]$invokePattern)) {
-                throw "UI Automation combo item does not support SelectionItemPattern or InvokePattern: $name."
-            }
-
-            $invokePattern.Invoke()
-        }
-
-        Start-Sleep -Milliseconds 700
-        if ($SkipSelectionVerification -and $UseLastItemKeyboardFallback) {
-            Select-WallerComboBoxLastItemByKeyboard -Root $Root -AutomationId $AutomationId
-        }
-
-        if (-not $SkipSelectionVerification) {
-            try {
-                Wait-WallerComboBoxSelectionByName -Root $Root -AutomationId $AutomationId -Names $Names
-            }
-            catch {
-                if (-not $UseLastItemKeyboardFallback) {
-                    throw
-                }
-
-                Select-WallerComboBoxLastItemByKeyboard -Root $Root -AutomationId $AutomationId
-                Wait-WallerComboBoxSelectionByName -Root $Root -AutomationId $AutomationId -Names $Names
-            }
-        }
-
-        return
-    }
-
-    throw "UI Automation combo item not found for ${AutomationId}: $($Names -join ', ')."
-}
-
-function Select-WallerComboBoxLastItemByKeyboard {
+function Select-WallerElementByAutomationId {
     param(
         [System.Windows.Automation.AutomationElement]$Root,
         [string]$AutomationId
     )
 
-    Add-Type -AssemblyName System.Windows.Forms
-
-    $comboBox = Wait-WallerElementByAutomationId -Root $Root -AutomationId $AutomationId
-    if (-not $comboBox.Current.IsEnabled) {
-        throw "UI Automation element is disabled: $AutomationId."
-    }
-
-    $comboBox.SetFocus()
-    Start-Sleep -Milliseconds 100
-    [System.Windows.Forms.SendKeys]::SendWait("%{DOWN}")
-    Start-Sleep -Milliseconds 150
-    [System.Windows.Forms.SendKeys]::SendWait("{END}")
-    Start-Sleep -Milliseconds 100
-    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
-    Start-Sleep -Milliseconds 700
-}
-
-function Wait-WallerComboBoxSelectionByName {
-    param(
-        [System.Windows.Automation.AutomationElement]$Root,
-        [string]$AutomationId,
-        [string[]]$Names,
-        [int]$TimeoutSeconds = 5
-    )
-
-    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
-    $lastSelection = "<none>"
-    while ((Get-Date) -lt $deadline) {
-        $comboBox = Wait-WallerElementByAutomationId -Root $Root -AutomationId $AutomationId
-        $selectionPattern = $null
-        if (-not $comboBox.TryGetCurrentPattern(
-            [System.Windows.Automation.SelectionPattern]::Pattern,
-            [ref]$selectionPattern)) {
-            return
-        }
-
-        $selectedItems = $selectionPattern.Current.GetSelection()
-        $lastSelection = ($selectedItems | ForEach-Object { $_.Current.Name }) -join ", "
-        if ([string]::IsNullOrWhiteSpace($lastSelection)) {
-            $lastSelection = "<none>"
-        }
-
-        foreach ($selectedItem in $selectedItems) {
-            if ($Names -contains $selectedItem.Current.Name) {
-                return
-            }
-        }
-
-        Start-Sleep -Milliseconds 150
-    }
-
-    throw "UI Automation combo selection did not reach expected item for ${AutomationId}: $($Names -join ', '). Current selection: $lastSelection."
+    $element = Wait-WallerElementByAutomationId -Root $Root -AutomationId $AutomationId
+    $element.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
 }
 
 function Wait-WallerSettingsJson {
@@ -464,11 +306,11 @@ try {
     }
 
     $requiredAutomationIds = @(
-        "PresetComboBox",
-        "MoreButton",
-        "ApplyAllButton",
-        "MonitorList",
-        "StatusInfoBar"
+        "PresetsButton",
+        "RestorePreviousButton",
+        "SettingsButton",
+        "ApplyButton",
+        "MonitorList"
     )
 
     [pscustomobject]@{
@@ -489,33 +331,30 @@ try {
         Assert-WallerElementsPresent `
             -Root $window `
             -AutomationIds @(
-                "SourceComboBox",
-                "FitComboBox",
-                "AnchorComboBox",
-                "ResetPositionButton") `
-            -ScopeName "Monitor editor"
+                "ImageButton",
+                "FolderButton",
+                "ColorButton") `
+            -ScopeName "Monitor options"
     }
     else {
-        Write-Host "Monitor editor smoke skipped: no monitors detected."
+        Write-Host "Monitor options smoke skipped: no monitors detected."
     }
 
-    Open-WallerMoreMenu -Root $window
     Invoke-WallerElementByAutomationId -Root $window -AutomationId "SettingsButton"
     Assert-WallerElementsPresent `
         -Root $window `
         -AutomationIds @(
-            "SettingsThemeComboBox",
-            "ClearRenderedCacheButton",
-            "SaveSettingsButton",
-            "CloseSettingsButton") `
-        -ScopeName "Settings modal"
+            "ThemeChoice1",
+            "LanguageChoice1",
+            "StartWithWindowsToggle",
+            "DetectMonitorsButton",
+            "ClearCacheButton") `
+        -ScopeName "Settings"
 
     if ($SettingsRoundTrip) {
-        Select-WallerComboBoxItemByName `
-            -Root $window `
-            -AutomationId "SettingsThemeComboBox" `
-            -Names @("Light")
-        Invoke-WallerElementByAutomationId -Root $window -AutomationId "SaveSettingsButton"
+        # Settings are saved as they change.
+        Select-WallerElementByAutomationId -Root $window -AutomationId "ThemeChoice1"
+        Select-WallerElementByAutomationId -Root $window -AutomationId "LanguageChoice1"
         $settings = Wait-WallerSettingsJson -ExpectedTheme "1" -ExpectedLanguage "en"
         [pscustomobject]@{
             SettingsRoundTrip = "Passed"
@@ -524,32 +363,13 @@ try {
         } | Format-List | Out-String | Write-Host
     }
 
-    Invoke-WallerElementByAutomationId -Root $window -AutomationId "CloseSettingsButton"
-
-    Open-WallerMoreMenu -Root $window
-    Invoke-WallerElementByAutomationId -Root $window -AutomationId "SaveAsButton"
+    Invoke-WallerElementByAutomationId -Root $window -AutomationId "PresetsButton"
     Assert-WallerElementsPresent `
         -Root $window `
         -AutomationIds @(
-            "SaveAsPresetNameTextBox",
-            "ConfirmSaveAsButton",
-            "CloseSaveAsButton") `
-        -ScopeName "Save As modal"
-    Invoke-WallerElementByAutomationId -Root $window -AutomationId "CloseSaveAsButton"
-
-    Open-WallerMoreMenu -Root $window
-    Invoke-WallerElementByAutomationId -Root $window -AutomationId "ManagePresetsButton"
-    Assert-WallerElementsPresent `
-        -Root $window `
-        -AutomationIds @(
-            "ManagePresetList",
-            "ManagePresetNameTextBox",
-            "RenameManagedPresetButton",
-            "DuplicateManagedPresetButton",
-            "RequestDeleteManagedPresetButton",
-            "CloseManagePresetsButton") `
-        -ScopeName "Manage Presets modal"
-    Invoke-WallerElementByAutomationId -Root $window -AutomationId "CloseManagePresetsButton"
+            "LoadPresetButton",
+            "SaveAsButton") `
+        -ScopeName "Presets"
 
     Stop-LaunchedApp -ProcessId $appProcessId
 

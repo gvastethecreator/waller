@@ -1,181 +1,284 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Waller.Native.App.Platform;
 using Waller.Native.Core.Models;
 using Waller.Native.Workflows.MonitorEditing;
 using Waller.Native.Workflows.Shell;
-using Windows.UI;
 
 namespace Waller.Native.App.ViewModels;
 
+/// <summary>Changes the wallpaper of the selected monitor. Nothing reaches Windows until Apply.</summary>
 public sealed partial class MonitorEditorViewModel : ObservableObject
 {
+    private static readonly int[] Intervals = [1, 5, 15, 30, 60, 180, 720, 1440];
+
     private readonly MonitorEditorWorkflow workflow;
     private readonly IImageFilePicker imageFilePicker;
     private readonly IShellWorkspace workspace;
-    private readonly ObservableCollection<MonitorRowViewModel> monitors;
+    private readonly ObservableCollection<MonitorTileViewModel> monitors;
     private readonly Func<LocalizedText> text;
-    private readonly Action<string> setStatus;
-    private readonly Action<bool> refreshSessionSurface;
-    private readonly MonitorEditTextPresenter editText;
-    private bool isRefreshingEditor;
-    private bool isRefreshingColor;
+    private readonly Action<string, NoticeTone> report;
+    private readonly Action<bool> refreshSession;
 
-    public MonitorEditorViewModel(
+    internal MonitorEditorViewModel(
         MonitorEditorWorkflow workflow,
         IImageFilePicker imageFilePicker,
         IShellWorkspace workspace,
-        ObservableCollection<MonitorRowViewModel> monitors,
+        ObservableCollection<MonitorTileViewModel> monitors,
         Func<LocalizedText> text,
-        Action<string> setStatus,
-        Action<bool> refreshSessionSurface)
+        Action<string, NoticeTone> report,
+        Action<bool> refreshSession)
     {
-        this.workflow = workflow ?? throw new ArgumentNullException(nameof(workflow));
-        this.imageFilePicker = imageFilePicker ?? throw new ArgumentNullException(nameof(imageFilePicker));
-        this.workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
-        this.monitors = monitors ?? throw new ArgumentNullException(nameof(monitors));
-        this.text = LocalizedTextSource.Require(text);
-        this.setStatus = setStatus ?? throw new ArgumentNullException(nameof(setStatus));
-        this.refreshSessionSurface = refreshSessionSurface ?? throw new ArgumentNullException(nameof(refreshSessionSurface));
-        editText = new MonitorEditTextPresenter(this.text);
-        RefreshEditorOptions();
+        ArgumentNullException.ThrowIfNull(workflow);
+        ArgumentNullException.ThrowIfNull(imageFilePicker);
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(monitors);
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(refreshSession);
+        this.workflow = workflow;
+        this.imageFilePicker = imageFilePicker;
+        this.workspace = workspace;
+        this.monitors = monitors;
+        this.text = text;
+        this.report = report;
+        this.refreshSession = refreshSession;
     }
 
-    public ObservableCollection<OptionItem<WallpaperSourceKind>> SourceOptions { get; } = [];
-
-    public ObservableCollection<OptionItem<WallpaperFitMode>> FitOptions { get; } = [];
-
-    public ObservableCollection<OptionItem<WallpaperAnchor>> AnchorOptions { get; } = [];
-
-    public ObservableCollection<OptionItem<int>> IntervalOptions { get; } = [];
-
     [ObservableProperty]
-    public partial OptionItem<int>? SelectedIntervalOption { get; set; }
-
-    [ObservableProperty]
-    public partial string EditFolderPath { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial int EditIntervalMinutes { get; set; } = WallpaperFolderRotation.DefaultIntervalMinutes;
-
-    public ObservableCollection<ColorSwatchOption> ColorSwatches { get; } =
-        new(ColorSwatchCatalog.Defaults());
-
-    [ObservableProperty]
-    public partial MonitorRowViewModel? SelectedMonitor { get; set; }
-
-    [ObservableProperty]
-    public partial OptionItem<WallpaperSourceKind>? SelectedSourceOption { get; set; }
-
-    [ObservableProperty]
-    public partial OptionItem<WallpaperFitMode>? SelectedFitOption { get; set; }
-
-    [ObservableProperty]
-    public partial OptionItem<WallpaperAnchor>? SelectedAnchorOption { get; set; }
-
-    [ObservableProperty]
-    public partial WallpaperSourceKind EditSourceKind { get; set; } = WallpaperSourceKind.Empty;
-
-    [ObservableProperty]
-    public partial string EditImagePath { get; set; } = string.Empty;
-
-    [ObservableProperty]
-    public partial string EditColorHex { get; set; } = "#000000";
-
-    [ObservableProperty]
-    public partial Color EditColor { get; set; } = Color.FromArgb(255, 0, 0, 0);
-
-    [ObservableProperty]
-    public partial WallpaperFitMode EditFitMode { get; set; } = WallpaperFitMode.Cover;
-
-    [ObservableProperty]
-    public partial WallpaperAnchor EditAnchor { get; set; } = WallpaperAnchor.Center;
-
-    [ObservableProperty]
-    public partial double EditOffsetXPercent { get; set; }
-
-    [ObservableProperty]
-    public partial double EditOffsetYPercent { get; set; }
+    public partial MonitorTileViewModel? SelectedMonitor { get; private set; }
 
     public LocalizedText Text => text();
 
-    public bool CanEditMonitorAssignment => workspace.CanEditMonitorAssignment;
+    public bool CanEdit => workspace.CanEditSession && SelectedMonitor is not null;
 
-    public bool CanEditPlacement =>
-        CanEditMonitorAssignment && EditSourceKind is WallpaperSourceKind.Image or WallpaperSourceKind.Folder;
+    public bool IsImage => Source?.Kind == WallpaperSourceKind.Image;
 
-    public Microsoft.UI.Xaml.Visibility EditPanelVisibility =>
-        MonitorEditorSurface.EditPanelVisibility(SelectedMonitor);
+    public bool IsFolder => Source?.Kind == WallpaperSourceKind.Folder;
 
-    public string SelectedMonitorDisplayName =>
-        MonitorEditorSurface.SelectedMonitorDisplayName(SelectedMonitor, Text);
+    public bool IsColor => Source?.Kind is WallpaperSourceKind.SolidColor or WallpaperSourceKind.Empty;
 
-    public string SelectedMonitorResolution => SelectedMonitor?.Resolution ?? string.Empty;
+    public bool ShowsFit => IsImage || IsFolder;
 
-    public int SelectedMonitorDisplayIndex =>
-        SelectedMonitor?.Session.Monitor.Identity.DisplayIndex ?? 0;
+    /// <summary>There is something to undo: the picture was moved away from the center.</summary>
+    public bool ShowsRecenter => ShowsFit
+        && Placement is { FitMode: not WallpaperFitMode.Tile and not WallpaperFitMode.Stretch } placement
+        && (placement.Anchor != WallpaperAnchor.Center || placement.OffsetXPercent != 0 || placement.OffsetYPercent != 0);
 
-    public Microsoft.UI.Xaml.Visibility SelectedSourceWarningVisibility =>
-        MonitorEditorSurface.SelectedSourceWarningVisibility(SelectedSourceWarning);
+    public bool ShowsApplyOnlyThis => SelectedMonitor?.IsPending == true && monitors.Count(monitor => monitor.IsPending) > 1;
 
-    public Microsoft.UI.Xaml.Visibility ImageSourceEditorVisibility =>
-        MonitorEditorSurface.ImageSourceEditorVisibility(EditSourceKind);
+    public string FitLabel => Text.FitMode(Placement?.FitMode ?? WallpaperFitMode.Cover);
 
-    public Microsoft.UI.Xaml.Visibility FolderSourceEditorVisibility =>
-        MonitorEditorSurface.FolderSourceEditorVisibility(EditSourceKind);
+    public string IntervalLabel => Text.Interval(Interval);
 
-    public Microsoft.UI.Xaml.Visibility ColorSourceEditorVisibility =>
-        MonitorEditorSurface.ColorSourceEditorVisibility(EditSourceKind);
+    public string ImageHint => IsImage ? Hint(Text.ChooseImage) : Text.ChooseImage;
 
-    public string SelectedSourceWarning =>
-        MonitorEditorSurface.SelectedSourceWarning(SelectedMonitor, Text);
+    public string FolderHint => IsFolder ? Hint(Text.ChooseFolder) : Text.ChooseFolder;
 
-    public void SelectProjectedMonitor(MonitorRowViewModel? monitor)
+    public string ColorHint => IsColor ? Hint(Text.ChooseColor) : Text.ChooseColor;
+
+    public string ColorHexValue => Source?.ColorHex ?? ColorHex.Black;
+
+    public WallpaperFitMode Fit => Placement?.FitMode ?? WallpaperFitMode.Cover;
+
+    public int Interval => WallpaperFolderRotation.ClampInterval(Source?.IntervalMinutes ?? 0);
+
+    /// <summary>Span needs more than one monitor to mean anything.</summary>
+    public IReadOnlyList<OptionItem<WallpaperFitMode>> FitOptions => Enum.GetValues<WallpaperFitMode>()
+        .Where(fit => fit != WallpaperFitMode.Span || monitors.Count > 1 || Fit == WallpaperFitMode.Span)
+        .Select(fit => new OptionItem<WallpaperFitMode>(fit, Text.FitMode(fit)))
+        .ToArray();
+
+    public IReadOnlyList<OptionItem<int>> IntervalOptions => Intervals
+        .Append(Interval)
+        .Distinct()
+        .Order()
+        .Select(minutes => new OptionItem<int>(minutes, Text.Interval(minutes)))
+        .ToArray();
+
+    private WallpaperSource? Source => SelectedMonitor?.Assignment.Source;
+
+    private WallpaperPlacement? Placement => SelectedMonitor?.Assignment.Placement;
+
+    [RelayCommand]
+    private void SelectMonitor(MonitorTileViewModel? monitor)
     {
-        SelectedMonitor = monitor;
-    }
-
-    public void RefreshLocalizedSurface()
-    {
-        RefreshEditorOptions();
-        NotifyPropertiesChanged(
-            nameof(Text),
-            nameof(SelectedMonitorDisplayName),
-            nameof(SelectedMonitorResolution),
-            nameof(SelectedSourceWarning),
-            nameof(SelectedSourceWarningVisibility));
-    }
-
-    public void NotifyWorkspaceStateChanged()
-    {
-        NotifyPropertiesChanged(nameof(CanEditMonitorAssignment), nameof(CanEditPlacement));
-    }
-
-    private void NotifySelectedMonitorSurfaceChanged()
-    {
-        NotifyPropertiesChanged(
-            nameof(EditPanelVisibility),
-            nameof(SelectedMonitorDisplayName),
-            nameof(SelectedMonitorResolution),
-            nameof(SelectedMonitorDisplayIndex),
-            nameof(SelectedSourceWarning),
-            nameof(SelectedSourceWarningVisibility));
-    }
-
-    private void NotifySourceEditorVisibilityChanged()
-    {
-        NotifyPropertiesChanged(
-            nameof(ImageSourceEditorVisibility),
-            nameof(FolderSourceEditorVisibility),
-            nameof(ColorSourceEditorVisibility),
-            nameof(CanEditPlacement));
-    }
-
-    private void NotifyPropertiesChanged(params string[] propertyNames)
-    {
-        foreach (var propertyName in ViewModelNotificationGroups.Require(propertyNames))
+        if (monitor is not null)
         {
-            OnPropertyChanged(propertyName);
+            Select(monitor);
         }
     }
+
+    [RelayCommand]
+    private async Task ChooseImage()
+    {
+        if (CanEdit && await imageFilePicker.PickImagePathAsync() is { Length: > 0 } path)
+        {
+            UseImage(path);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ChooseFolder()
+    {
+        if (CanEdit && await imageFilePicker.PickFolderPathAsync() is { Length: > 0 } path)
+        {
+            UseFolder(path);
+        }
+    }
+
+    /// <summary>Makes a file or folder dropped on a monitor its wallpaper.</summary>
+    public void Drop(MonitorTileViewModel monitor, string? path)
+    {
+        ArgumentNullException.ThrowIfNull(monitor);
+        if (!workspace.CanEditSession || string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        Select(monitor);
+        if (Directory.Exists(path))
+        {
+            UseFolder(path);
+        }
+        else
+        {
+            UseImage(path);
+        }
+    }
+
+    /// <summary>A color is for one monitor, so it takes the monitor out of a shared Span picture.</summary>
+    public void UseColor(string colorHex) => Change(draft => draft with
+    {
+        SourceKind = WallpaperSourceKind.SolidColor,
+        ColorHex = colorHex,
+        FitMode = draft.FitMode == WallpaperFitMode.Span ? WallpaperFitMode.Cover : draft.FitMode,
+    });
+
+    internal void ReportInvalidColor() => report(Text.InvalidColor, NoticeTone.Error);
+
+    public void UseFit(WallpaperFitMode fit) => Change(draft => Centered(draft) with { FitMode = fit });
+
+    public void UseInterval(int minutes) => Change(draft => draft with { IntervalMinutes = minutes });
+
+    [RelayCommand]
+    private void Recenter() => Change(Centered);
+
+    /// <summary>Moves the picture on a monitor, while dragging it or with the arrow keys.</summary>
+    public void Place(MonitorTileViewModel monitor, WallpaperPlacement placement, bool followsPointer)
+    {
+        ArgumentNullException.ThrowIfNull(monitor);
+        ArgumentNullException.ThrowIfNull(placement);
+        if (!workspace.CanEditSession)
+        {
+            return;
+        }
+
+        Select(monitor);
+        Change(
+            draft => draft with
+            {
+                Anchor = placement.Anchor,
+                OffsetXPercent = placement.OffsetXPercent,
+                OffsetYPercent = placement.OffsetYPercent,
+            },
+            followsPointer);
+    }
+
+    [RelayCommand]
+    private void ForgetMissingMonitor(MissingMonitorRowViewModel? monitor)
+    {
+        if (workspace.CanEditSession && monitor is not null)
+        {
+            Present(workflow.ForgetDisconnected(workspace.ActiveSession, monitor.Assignment.SavedMonitor.MonitorKey));
+        }
+    }
+
+    [RelayCommand]
+    private void UseMissingMonitor(MissingMonitorRowViewModel? monitor)
+    {
+        if (CanEdit && monitor is not null)
+        {
+            Present(workflow.ReassignDisconnected(
+                workspace.ActiveSession,
+                monitor.Assignment.SavedMonitor.MonitorKey,
+                SelectedMonitor!.MonitorKey));
+        }
+    }
+
+    internal void Select(MonitorTileViewModel? monitor)
+    {
+        foreach (var tile in monitors)
+        {
+            tile.IsSelected = ReferenceEquals(tile, monitor);
+        }
+
+        if (!ReferenceEquals(SelectedMonitor, monitor))
+        {
+            SelectedMonitor = monitor;
+            Refresh();
+        }
+    }
+
+    /// <summary>The selected monitor, the session or the language changed.</summary>
+    internal void Refresh() => OnPropertyChanged(string.Empty);
+
+    private void UseImage(string path)
+    {
+        if (WallpaperSourcePath.TryNormalizeImagePath(path, out var normalized))
+        {
+            Change(draft => Centered(draft) with { SourceKind = WallpaperSourceKind.Image, ImagePath = normalized });
+        }
+        else
+        {
+            report(Text.UnsupportedImage, NoticeTone.Error);
+        }
+    }
+
+    private void UseFolder(string path) =>
+        Change(draft => Centered(draft) with { SourceKind = WallpaperSourceKind.Folder, FolderPath = path });
+
+    private static MonitorEditorDraft Centered(MonitorEditorDraft draft) => draft with
+    {
+        Anchor = WallpaperAnchor.Center,
+        OffsetXPercent = 0,
+        OffsetYPercent = 0,
+    };
+
+    private void Change(Func<MonitorEditorDraft, MonitorEditorDraft> change, bool followsPointer = false)
+    {
+        if (CanEdit
+            && workflow.Select(workspace.ActiveSession, SelectedMonitor!.MonitorKey).TryGetDraft(out var draft))
+        {
+            Present(
+                workflow.Update(workspace.ActiveSession, SelectedMonitor.MonitorKey, change(draft)),
+                followsPointer);
+        }
+    }
+
+    private void Present(MonitorEditorResult result, bool followsPointer = false)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        if (result.TryGetUpdatedSession(out var updated))
+        {
+            workspace.ReplaceActiveSession(updated);
+            refreshSession(followsPointer);
+            return;
+        }
+
+        switch (result.Status)
+        {
+            case MonitorEditorStatus.Unchanged:
+                break;
+            case MonitorEditorStatus.ImageMissing:
+                report(Text.MissingImage, NoticeTone.Error);
+                break;
+            default:
+                report(Text.CheckValue, NoticeTone.Error);
+                break;
+        }
+    }
+
+    private string Hint(string action) => $"{Text.Source(Source!)}{Environment.NewLine}{action}";
 }

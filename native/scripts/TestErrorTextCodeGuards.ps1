@@ -61,20 +61,20 @@ foreach ($path in $Paths) {
             }
         }
 
-        if ($relativePath -eq "Waller.Native.App\ViewModels\LocalizedText.Apply.cs") {
-            $insideApplyErrorLabel = $false
+        if ($relativePath -eq "Waller.Native.App\ViewModels\LocalizedText.Monitor.cs") {
+            $insideApplyError = $false
             for ($index = 0; $index -lt $lines.Count; $index++) {
-                if ($lines[$index] -match '\bApplyErrorLabel\s*\(') {
-                    $insideApplyErrorLabel = $true
+                if ($lines[$index] -match '\bApplyError\s*\(') {
+                    $insideApplyError = $true
                 }
 
-                if ($insideApplyErrorLabel -and $lines[$index] -match '=>\s*(CheckValue|applyError)\s*,') {
+                if ($insideApplyError -and $lines[$index] -match '=>\s*(CheckValue|applyError)\s*,') {
                     $lineNumber = $index + 1
                     $genericApplyErrorFallbacks += "${relativePath}:$lineNumber`: $($lines[$index].Trim())"
                 }
 
-                if ($insideApplyErrorLabel -and $lines[$index] -match '^\s*};\s*$') {
-                    $insideApplyErrorLabel = $false
+                if ($insideApplyError -and $lines[$index] -match '^\s*};\s*$') {
+                    $insideApplyError = $false
                 }
             }
         }
@@ -100,7 +100,7 @@ if ($interpolatedApplyResultMessages.Count -gt 0) {
 }
 
 if ($genericApplyErrorFallbacks.Count -gt 0) {
-    Write-Host "Generic/raw Apply error fallbacks found; use localized UnknownApplyError for unknown Apply errors:" -ForegroundColor Red
+    Write-Host "Generic/raw Apply error fallbacks found; use the localized ApplyFailed for unknown Apply errors:" -ForegroundColor Red
     foreach ($fallback in $genericApplyErrorFallbacks) {
         Write-Host " - $fallback" -ForegroundColor Red
     }

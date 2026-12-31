@@ -17,11 +17,9 @@ if (-not (Test-Path -LiteralPath $resolvedWorkflowPath)) {
 }
 
 $composition = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Platform\WallerAppComposition.cs") -Raw
-$localState = Get-Content -LiteralPath (Join-Path $resolvedAppPath "ViewModels\MainPageLocalState.cs") -Raw
 $workflow = Get-Content -LiteralPath $resolvedWorkflowPath -Raw
-$shellHeader = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Controls\ShellHeader.xaml.cs") -Raw
-$saveAsModal = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Controls\SaveAsModal.xaml.cs") -Raw
-$manageModal = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Controls\ManagePresetsModal.xaml.cs") -Raw
+$presetsPanel = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Controls\PresetsPanel.xaml.cs") -Raw
+$presetRow = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Controls\PresetRow.xaml.cs") -Raw
 $errors = @()
 
 if (([regex]::Matches($composition, 'new\s+PresetWorkflow\s*\(\s*localData\.Presets\s*\)')).Count -ne 1) {
@@ -30,10 +28,6 @@ if (([regex]::Matches($composition, 'new\s+PresetWorkflow\s*\(\s*localData\.Pres
 
 if ($workflow -match 'WallpaperApplyService|DesktopWallpaper|ApplyAsync') {
     $errors += "Preset selection must not depend on wallpaper Apply."
-}
-
-if ($localState -match '\bPreset(Store|Workflow|Menu|Session)?\b') {
-    $errors += "MainPageLocalState must not forward Preset operations."
 }
 
 $allowedStorePath = [System.IO.Path]::GetFullPath((Join-Path $resolvedAppPath "Platform\WallerLocalDataStores.cs"))
@@ -46,9 +40,9 @@ if ($directStoreReferences.Count -gt 0) {
     $errors += "App code must access PresetStore only through PresetWorkflow."
 }
 
-if ($shellHeader -notmatch 'typeof\(PresetsViewModel\)' -or
-    $saveAsModal -notmatch 'typeof\(PresetsViewModel\)' -or
-    $manageModal -notmatch 'typeof\(PresetsViewModel\)') {
+if ($presetsPanel -notmatch '\bPresetsViewModel\b' -or
+    $presetRow -notmatch '\bPresetsViewModel\b' -or
+    ($presetsPanel + $presetRow) -match '\bMainPageViewModel\b') {
     $errors += "Preset controls must depend on PresetsViewModel, not the full MainPageViewModel."
 }
 

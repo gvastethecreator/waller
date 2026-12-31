@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Waller.Native.App.Controls.ColorPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Waller.Native.App.Controls"
+    xmlns:viewModels="using:Waller.Native.App.ViewModels">
+    <StackPanel Width="216" Spacing="12">
+        <ItemsRepeater x:Name="Swatches" ItemsSource="{x:Bind Options}" XYFocusKeyboardNavigation="Enabled">
+            <ItemsRepeater.Layout>
+                <UniformGridLayout
+                    MaximumRowsOrColumns="4"
+                    MinColumnSpacing="8"
+                    MinItemHeight="42"
+                    MinItemWidth="48"
+                    MinRowSpacing="8" />
+            </ItemsRepeater.Layout>
+            <ItemsRepeater.ItemTemplate>
+                <DataTemplate x:DataType="viewModels:ColorSwatchOption">
+                    <Button
+                        Width="48"
+                        Height="42"
+                        Padding="0"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch"
+                        AutomationProperties.AutomationId="ColorSwatchButton"
+                        AutomationProperties.Name="{x:Bind Hex}"
+                        Click="OnSwatchClick"
+                        Style="{StaticResource WallerQuietButtonStyle}"
+                        Tag="{x:Bind Hex}"
+                        ToolTipService.ToolTip="{x:Bind Hex}">
+                        <Border Background="{x:Bind Brush}" CornerRadius="{StaticResource WallerMonitorCornerRadius}" />
+                    </Button>
+                </DataTemplate>
+            </ItemsRepeater.ItemTemplate>
+        </ItemsRepeater>
+
+        <ColorPicker
+            x:Name="Picker"
+            AutomationProperties.AutomationId="ColorPicker"
+            AutomationProperties.Name="{x:Bind ViewModel.Text.ChooseColor, Mode=OneWay}"
+            ColorChanged="OnPickerColorChanged"
+            ColorSpectrumShape="Box"
+            IsAlphaEnabled="False"
+            IsColorChannelTextInputVisible="False"
+            IsColorPreviewVisible="False"
+            IsHexInputVisible="False"
+            IsMoreButtonVisible="False"
+            MinWidth="0" />
+
+        <TextBox
+            x:Name="HexBox"
+            AutomationProperties.AutomationId="ColorHexTextBox"
+            AutomationProperties.Name="{x:Bind ViewModel.Text.HexColor, Mode=OneWay}"
+            IsSpellCheckEnabled="False"
+            KeyDown="OnHexKeyDown"
+            LostFocus="OnHexLostFocus"
+            MaxLength="7"
+            PlaceholderText="#RRGGBB"
+            ToolTipService.ToolTip="{x:Bind ViewModel.Text.HexColor, Mode=OneWay}" />
+    </StackPanel>
+</UserControl>

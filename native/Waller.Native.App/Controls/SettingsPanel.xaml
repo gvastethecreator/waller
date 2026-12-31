@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Waller.Native.App.Controls.SettingsPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Waller.Native.App.Controls">
+    <StackPanel Width="312" Padding="8" Spacing="16">
+        <StackPanel Spacing="6">
+            <TextBlock Style="{StaticResource WallerLabelStyle}" Text="{x:Bind ViewModel.Text.Theme, Mode=OneWay}" />
+            <controls:ChoiceBar x:Name="ThemeChoice" AutomationProperties.AutomationId="ThemeChoice" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+            <TextBlock Style="{StaticResource WallerLabelStyle}" Text="{x:Bind ViewModel.Text.Language, Mode=OneWay}" />
+            <controls:ChoiceBar x:Name="LanguageChoice" AutomationProperties.AutomationId="LanguageChoice" />
+        </StackPanel>
+        <Grid>
+            <TextBlock VerticalAlignment="Center" Text="{x:Bind ViewModel.Text.StartWithWindows, Mode=OneWay}" />
+            <ToggleSwitch
+                x:Name="StartupSwitch"
+                MinWidth="0"
+                HorizontalAlignment="Right"
+                AutomationProperties.AutomationId="StartWithWindowsToggle"
+                AutomationProperties.Name="{x:Bind ViewModel.Text.StartWithWindows, Mode=OneWay}"
+                OffContent=""
+                OnContent=""
+                Toggled="OnStartupToggled" />
+        </Grid>
+        <StackPanel Margin="-8,-4,-8,-8" Spacing="2">
+            <Button
+                AutomationProperties.AutomationId="DetectMonitorsButton"
+                AutomationProperties.Name="{x:Bind ViewModel.Text.DetectMonitors, Mode=OneWay}"
+                Command="{x:Bind ViewModel.DetectMonitorsCommand}"
+                IsEnabled="{x:Bind ViewModel.CanEditSession, Mode=OneWay}"
+                Style="{StaticResource WallerRowButtonStyle}"
+                ToolTipService.ToolTip="Ctrl+R">
+                <controls:IconText Glyph="&#xE72C;" Text="{x:Bind ViewModel.Text.DetectMonitors, Mode=OneWay}" />
+            </Button>
+            <Button
+                AutomationProperties.AutomationId="ClearCacheButton"
+                AutomationProperties.Name="{x:Bind ViewModel.Text.ClearCache, Mode=OneWay}"
+                Command="{x:Bind ViewModel.ClearCacheCommand}"
+                IsEnabled="{x:Bind ViewModel.CanEditSession, Mode=OneWay}"
+                Style="{StaticResource WallerRowButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind ViewModel.Text.ClearCache, Mode=OneWay}">
+                <controls:IconText Glyph="&#xE74D;" Text="{x:Bind ViewModel.Text.ClearCache, Mode=OneWay}" />
+            </Button>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

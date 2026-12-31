@@ -26,11 +26,15 @@ public static class WallpaperSourceFiles
         };
     }
 
-    /// <summary>The image file this source shows now on the monitor with <paramref name="displayIndex"/>.</summary>
-    public static string? CurrentImagePath(WallpaperSource source, int displayIndex, DateTimeOffset now)
+    /// <summary>The image file this assignment shows now on <paramref name="monitor"/>.</summary>
+    public static string? CurrentImagePath(PresetAssignment assignment, MonitorIdentity monitor, DateTimeOffset now)
     {
-        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(assignment);
+        ArgumentNullException.ThrowIfNull(monitor);
 
+        var source = assignment.Source;
+        // Monitors that share a Span image must all be on the same file of the folder.
+        var displayIndex = assignment.Placement.FitMode == WallpaperFitMode.Span ? 0 : monitor.DisplayIndex;
         return source.Kind switch
         {
             WallpaperSourceKind.Image when WallpaperSourcePath.IsExistingImagePath(source.ImagePath) => source.ImagePath,

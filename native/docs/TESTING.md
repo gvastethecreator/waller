@@ -32,7 +32,7 @@ Settings roundtrip plus surface smoke:
 powershell -ExecutionPolicy Bypass -File .\scripts\Verify.ps1 -SurfaceSmoke -SettingsRoundTrip -DisableNuGetAudit
 ```
 
-This saves Settings through the packaged app and verifies package-local `LocalCache\Local\Waller\settings.json`. The smoke backs up and restores the previous Settings file before exit.
+This changes Settings in the packaged app and verifies package-local `LocalCache\Local\Waller\settings.json`. The smoke backs up and restores the previous Settings file before exit.
 
 Apply smoke:
 
@@ -40,12 +40,19 @@ Apply smoke:
 powershell -ExecutionPolicy Bypass -File .\scripts\Verify.ps1 -SurfaceSmoke -SettingsRoundTrip -ApplySmoke -DisableNuGetAudit
 ```
 
-Apply smoke captures current wallpapers, invokes Apply all, verifies rendered PNGs under `%USERPROFILE%\.waller\rendered`, then restores the previous image paths or the all-solid-color desktop state. Run it only when that desktop mutation is acceptable.
+Apply smoke captures current wallpapers, gives every monitor a test color, applies, verifies rendered PNGs under `%USERPROFILE%\.waller\rendered`, then restores the previous image paths or the all-solid-color desktop state. Run it only when that desktop mutation is acceptable.
 
 Without launch smoke:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\Verify.ps1 -SkipSmoke
+```
+
+Offscreen captures of the main states, with fictional monitors and an isolated data folder. [The catalog](../../scripts/ui-capture/views.psd1) lists them. Flyout panels are laid out inside the page because a hidden window opens no flyouts:
+
+```powershell
+$views = Import-PowerShellDataFile ..\scripts\ui-capture\views.psd1
+& ..\.agents\skills\winui-ui-testing\scripts\Capture-WinUI.ps1 @views
 ```
 
 Restricted-network/offline version:

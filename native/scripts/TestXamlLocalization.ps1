@@ -36,6 +36,7 @@ $localizedTextAttributes = @(
     "Content",
     "Header",
     "Message",
+    "PlaceholderText",
     "Text",
     "ToolTipService.ToolTip"
 )
@@ -85,7 +86,10 @@ foreach ($file in $xamlFiles) {
             $isAllowedBrandTitle = $node.LocalName -eq "TextBlock" `
                 -and $attributeName -eq "Text" `
                 -and $attributeValue -eq "Waller"
-            if (-not $isBindingOrResource -and -not $isAllowedBrandTitle -and $attributeValue -match "[A-Za-z]") {
+            # Key names are the same on every keyboard Waller supports.
+            $isKeyChord = $attributeName -eq "ToolTipService.ToolTip" `
+                -and $attributeValue -cmatch "^(Esc|Ctrl(\+Shift)?\+[A-Z])$"
+            if (-not $isBindingOrResource -and -not $isAllowedBrandTitle -and -not $isKeyChord -and $attributeValue -match "[A-Za-z]" -and $attributeValue -ne "#RRGGBB") {
                 $hardCodedUserText += "$($attributeName) on $(Get-NodeLabel $node $relativePath): '$attributeValue'"
             }
         }

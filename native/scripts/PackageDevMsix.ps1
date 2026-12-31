@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $nativeRoot = Split-Path -Parent $PSScriptRoot
-$targetFramework = "net10.0-windows10.0.26100.0"
+$targetFramework = "net11.0-windows10.0.26100.0"
 $runtimeIdentifier = "win-$Platform"
 $inputFolder = ".\Waller.Native.App\bin\$Platform\Release\$targetFramework\$runtimeIdentifier"
 

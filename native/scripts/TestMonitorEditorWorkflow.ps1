@@ -28,8 +28,8 @@ $workflow = @(
         Sort-Object FullName |
         Get-Content -Raw
 ) -join "`n"
-$editPanel = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Controls\EditPanel.xaml.cs") -Raw
-$monitorWorkspace = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Controls\MonitorWorkspace.xaml") -Raw
+$dock = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Controls\MonitorDock.xaml.cs") -Raw
+$dockXaml = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Controls\MonitorDock.xaml") -Raw
 $errors = @()
 
 if (([regex]::Matches($composition, 'new\s+MonitorEditorWorkflow\s*\(\s*\)')).Count -ne 1) {
@@ -44,19 +44,22 @@ if ($mainViewModel -notmatch 'public\s+MonitorEditorViewModel\s+Editor') {
     $errors += "MainPageViewModel must expose the focused MonitorEditorViewModel."
 }
 
-if ($editPanel -notmatch 'typeof\(MonitorEditorViewModel\)' -or
-    $editPanel -match 'typeof\(MainPageViewModel\)') {
-    $errors += "EditPanel must depend on MonitorEditorViewModel only."
+if ($dock -notmatch '\bMonitorEditorViewModel\?\s+ViewModel' -or
+    $dock -match '\bMainPageViewModel\b') {
+    $errors += "MonitorDock must depend on MonitorEditorViewModel only."
 }
 
+# Options that do not apply to the wallpaper of the monitor stay out of sight.
 foreach ($binding in @(
-    "ViewModel.Editor.SelectedMonitor",
-    "ViewModel.Editor.ReassignMissingMonitorCommand",
-    "ViewModel.Editor.ForgetMissingMonitorCommand",
-    "ViewModel.Editor.CanEditMonitorAssignment",
-    "ViewModel.Editor")) {
-    if ($monitorWorkspace -notmatch [regex]::Escape($binding)) {
-        $errors += "MonitorWorkspace missing focused editor binding: $binding."
+    "ViewModel.ChooseImageCommand",
+    "ViewModel.ChooseFolderCommand",
+    'IsOpen="{x:Bind ViewModel.IsFolder',
+    'IsOpen="{x:Bind ViewModel.ShowsFit',
+    'IsOpen="{x:Bind ViewModel.ShowsRecenter',
+    'IsOpen="{x:Bind ViewModel.ShowsApplyOnlyThis',
+    "ViewModel.CanEdit")) {
+    if ($dockXaml -notmatch [regex]::Escape($binding)) {
+        $errors += "MonitorDock missing focused editor binding: $binding."
     }
 }
 

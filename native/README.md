@@ -120,15 +120,16 @@ Original image paths are stored as full local paths. Original files are not copi
 
 ```text
 Image       -> original full local image path
+Folder      -> local folder and rotation interval
 SolidColor  -> validated #RRGGBB
 Empty       -> black output
 ```
 
 `Empty` means black wallpaper output. It does not skip the monitor and does not restore the Windows default.
 
-Fit modes: Cover, Contain, Stretch, Center, Tile.
+Choose Fill (Cover), Fit (Contain), Stretch, Center, Tile or Span. Span uses the bounds of the connected monitors. Drag the picture or press the arrow keys to adjust the framing.
 
-Anchor:
+Presets retain the following anchor values for placement.
 
 ```text
 TopLeft    Top     TopRight

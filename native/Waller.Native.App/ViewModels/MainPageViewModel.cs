@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Waller.Native.App.Platform;
 using Waller.Native.Core.Models;
-using Waller.Native.Core.Settings;
 using Waller.Native.Core.Windows;
 using Waller.Native.Workflows.Apply;
 using Waller.Native.Workflows.MonitorEditing;
@@ -16,10 +15,10 @@ public sealed partial class MainPageViewModel : ObservableObject
 {
     private readonly IMonitorDetector primaryMonitorDetector;
     private readonly IMonitorDetector fallbackMonitorDetector;
-    private readonly MainPageLocalState localState;
-    private readonly IShellWorkspace workspace;
-    private readonly ShellStatusTextPresenter shellText;
+    private readonly WallerLocalDataStores localData;
+    private readonly UserSettingsWorkflow userSettings;
     private readonly RestorePointWorkflow restorePoints;
+    private readonly IShellWorkspace workspace;
 
     internal MainPageViewModel(WallerAppServices services)
         : this(
@@ -58,44 +57,44 @@ public sealed partial class MainPageViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(monitorEditorWorkflow);
         ArgumentNullException.ThrowIfNull(presetWorkflow);
         ArgumentNullException.ThrowIfNull(userSettings);
+        ArgumentNullException.ThrowIfNull(restorePoints);
+        ArgumentNullException.ThrowIfNull(slideshow);
         ArgumentNullException.ThrowIfNull(workspace);
 
         this.primaryMonitorDetector = primaryMonitorDetector;
         this.fallbackMonitorDetector = fallbackMonitorDetector;
+        this.localData = localData;
+        this.userSettings = userSettings;
+        this.restorePoints = restorePoints;
         this.workspace = workspace;
-        this.restorePoints = restorePoints ?? throw new ArgumentNullException(nameof(restorePoints));
-        localState = new MainPageLocalState(localData, userSettings);
-        shellText = new ShellStatusTextPresenter(() => Text);
         Apply = new ApplyViewModel(
             applyWorkflow,
             restorePoints,
             slideshow,
             workspace,
             () => Text,
-            status => StatusText = status,
-            RefreshSessionSurface,
-            NotifyCommandStateChanged);
+            Report,
+            ShowApplyProgress,
+            RefreshSession);
         Editor = new MonitorEditorViewModel(
             monitorEditorWorkflow,
             imageFilePicker,
             workspace,
             Monitors,
             () => Text,
-            status => StatusText = status,
-            RefreshSessionSurface);
+            Report,
+            RefreshSession);
         Presets = new PresetsViewModel(
             presetWorkflow,
             userSettings,
             workspace,
             () => Text,
-            status => StatusText = status,
-            RefreshSessionSurface,
-            NotifySessionSummaryChanged,
-            NotifyModalStateChanged);
-        RefreshSettingOptions();
+            Report,
+            RefreshSession,
+            MayDiscardChangesAsync);
     }
 
-    private ActiveSession activeSession => workspace.ActiveSession;
+    private ActiveSession ActiveSession => workspace.ActiveSession;
 
     public ApplyViewModel Apply { get; }
 

@@ -1,18 +1,14 @@
+using System.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using System.ComponentModel;
+using Waller.Native.App.Controls;
 using Waller.Native.App.ViewModels;
 using Windows.System;
 
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
-
 namespace Waller.Native.App;
 
-/// <summary>
-/// The main content page displayed inside the application window.
-/// </summary>
+/// <summary>The whole app: the header, and the desktop with its monitors.</summary>
 public sealed partial class MainPage : Page
 {
     public MainPageViewModel ViewModel { get; }
@@ -25,9 +21,9 @@ public sealed partial class MainPage : Page
         ViewModel = viewModel;
         InitializeComponent();
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
-        ViewModel.Presets.PropertyChanged += OnPresetsPropertyChanged;
-        ViewModel.Presets.ConfirmDiscardChanges = ConfirmDiscardChangesAsync;
+        ViewModel.ConfirmDiscardChanges = ConfirmDiscardChangesAsync;
         KeyDown += OnKeyDown;
+        ApplyShortcut.Attach(this, () => ViewModel.Apply);
         Loaded += OnLoaded;
     }
 
@@ -45,62 +41,85 @@ public sealed partial class MainPage : Page
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs args)
     {
-        if (args.Key != VirtualKey.Escape || !ViewModel.IsAnyModalOpen)
+        if (args.Key == VirtualKey.Escape && ViewModel.Notice is not null)
         {
-            return;
+            ViewModel.DismissNotice();
+            args.Handled = true;
         }
-
-        ViewModel.CloseTopModalCommand.Execute(null);
-        args.Handled = true;
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
-        switch (args.PropertyName)
+        if (args.PropertyName == nameof(ViewModel.RequestedTheme))
         {
-            case nameof(ViewModel.RequestedTheme):
-                RequestedThemeChanged?.Invoke(ViewModel.RequestedTheme);
-                break;
-            case nameof(ViewModel.SettingsVisibility) when ViewModel.IsSettingsOpen:
-                FocusWhenReady(SettingsModal.FocusTheme);
-                break;
+            RequestedThemeChanged?.Invoke(ViewModel.RequestedTheme);
         }
     }
 
-    private void OnPresetsPropertyChanged(object? sender, PropertyChangedEventArgs args)
+    private void OnSaveInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        switch (args.PropertyName)
-        {
-            case nameof(PresetsViewModel.ManagePresetsVisibility) when ViewModel.Presets.IsManagePresetsOpen:
-                FocusWhenReady(ManagePresetsModal.FocusPresetList);
-                break;
-            case nameof(PresetsViewModel.SaveAsVisibility) when ViewModel.Presets.IsSaveAsOpen:
-                FocusWhenReady(SaveAsModal.FocusPresetName);
-                break;
-            case nameof(PresetsViewModel.DeleteConfirmationVisibility) when ViewModel.Presets.IsDeleteConfirmationOpen:
-                FocusWhenReady(ManagePresetsModal.FocusConfirmDelete);
-                break;
-        }
+        args.Handled = true;
+        ViewModel.Presets.SaveCommand.Execute(null);
     }
+
+    private void OnSaveAsInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        ViewModel.Presets.SaveAsCommand.Execute(null);
+    }
+
+    private void OnPresetsInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        Header.OpenPresets();
+    }
+
+    private void OnSettingsInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        Header.OpenSettings();
+    }
+
+    private void OnDetectInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        ViewModel.DetectMonitorsCommand.Execute(null);
+    }
+
+    private void OnApplyInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        ViewModel.Apply.ApplyPendingCommand.Execute(null);
+    }
+
+    private bool confirmingDiscard;
 
     private async Task<bool> ConfirmDiscardChangesAsync()
     {
+        if (confirmingDiscard)
+        {
+            return false;
+        }
+
         var text = ViewModel.Text;
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            RequestedTheme = ViewModel.RequestedTheme,
+            RequestedTheme = ActualTheme,
             Title = text.DiscardChangesTitle,
             Content = text.DiscardChangesMessage,
             PrimaryButtonText = text.Discard,
             CloseButtonText = text.Cancel,
             DefaultButton = ContentDialogButton.Close,
         };
-        return await dialog.ShowAsync() == ContentDialogResult.Primary;
-    }
-
-    private void FocusWhenReady(Action focusAction)
-    {
-        DispatcherQueue.TryEnqueue(() => focusAction());
+        confirmingDiscard = true;
+        try
+        {
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+        finally
+        {
+            confirmingDiscard = false;
+        }
     }
 }

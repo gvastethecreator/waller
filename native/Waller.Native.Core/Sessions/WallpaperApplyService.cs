@@ -49,12 +49,12 @@ public sealed class WallpaperApplyService
         return await ApplyAsync(session, ApplyTargetPlan.All, progress, cancellationToken);
     }
 
-    public async Task<ApplySessionResult> ApplyAllReadySourcesAsync(
+    public async Task<ApplySessionResult> ApplyPendingReadySourcesAsync(
         ActiveSession session,
         ApplyProgressHandler? progress = null,
         CancellationToken cancellationToken = default)
     {
-        var preflight = ApplyPreflight.SkipMissingImageSources(session);
+        var preflight = ApplyPreflight.PendingWithoutMissingImages(session);
         return await ApplyReadyPreflightAsync(preflight, progress, cancellationToken);
     }
 

@@ -10,11 +10,11 @@ namespace Waller.Native.Tests.Workflows;
 public sealed class ApplyWorkflowTests
 {
     [Fact]
-    public async Task AllAndMonitorTargets_UseOneRequestInterface()
+    public async Task PendingAndMonitorTargets_UseOneRequestInterface()
     {
         var allWorkspace = Workspace(CreateSession("DISPLAY-1", "DISPLAY-2"));
         var all = Workflow(allWorkspace, new SuccessfulApplier());
-        var allResult = await all.RunAsync(ApplyWorkflowRequest.AllReadySources());
+        var allResult = await all.RunAsync(ApplyWorkflowRequest.PendingReadySources());
 
         var monitorWorkspace = Workspace(CreateSession("DISPLAY-1", "DISPLAY-2"));
         var monitor = Workflow(monitorWorkspace, new SuccessfulApplier());
@@ -23,7 +23,7 @@ public sealed class ApplyWorkflowTests
 
         Assert.Equal(2, allResult.Result?.Succeeded);
         Assert.Equal(1, monitorResult.Result?.Succeeded);
-        Assert.Equal(MonitorApplyStatus.Clean, monitorResult.Result?.Session.Monitors[0].ApplyStatus);
+        Assert.Equal(MonitorApplyStatus.Pending, monitorResult.Result?.Session.Monitors[0].ApplyStatus);
         Assert.Equal(MonitorApplyStatus.Applied, monitorResult.Result?.Session.Monitors[1].ApplyStatus);
     }
 
@@ -33,7 +33,7 @@ public sealed class ApplyWorkflowTests
         var workspace = Workspace(ActiveSession.FromMonitors([]));
         var workflow = Workflow(workspace, new SuccessfulApplier());
 
-        var result = await workflow.RunAsync(ApplyWorkflowRequest.AllReadySources());
+        var result = await workflow.RunAsync(ApplyWorkflowRequest.PendingReadySources());
 
         Assert.Equal(ApplyWorkflowStatus.Completed, result.Status);
         Assert.NotNull(result.Result);
@@ -48,7 +48,7 @@ public sealed class ApplyWorkflowTests
         var workspace = Workspace(CreateSession("DISPLAY-1", "DISPLAY-2"));
         var workflow = Workflow(workspace, new FailingMonitorApplier("DISPLAY-2"));
 
-        var result = await workflow.RunAsync(ApplyWorkflowRequest.AllReadySources());
+        var result = await workflow.RunAsync(ApplyWorkflowRequest.PendingReadySources());
 
         Assert.Equal(ApplyWorkflowStatus.Completed, result.Status);
         Assert.Equal(1, result.Result?.Succeeded);
@@ -63,7 +63,7 @@ public sealed class ApplyWorkflowTests
         var applier = new BlockingApplier(blockOnCall: 1);
         var workspace = Workspace(CreateSession("DISPLAY-1"));
         var workflow = Workflow(workspace, applier);
-        var run = workflow.RunAsync(ApplyWorkflowRequest.AllReadySources());
+        var run = workflow.RunAsync(ApplyWorkflowRequest.PendingReadySources());
         await applier.Blocked;
 
         Assert.True(workflow.Cancel());
@@ -82,7 +82,7 @@ public sealed class ApplyWorkflowTests
         var applier = new BlockingApplier(blockOnCall: 2);
         var workspace = Workspace(CreateSession("DISPLAY-1", "DISPLAY-2"));
         var workflow = Workflow(workspace, applier);
-        var run = workflow.RunAsync(ApplyWorkflowRequest.AllReadySources());
+        var run = workflow.RunAsync(ApplyWorkflowRequest.PendingReadySources());
         await applier.Blocked;
 
         Assert.True(workflow.Cancel());
@@ -91,7 +91,7 @@ public sealed class ApplyWorkflowTests
         Assert.Equal(ApplyWorkflowStatus.Cancelled, result.Status);
         Assert.Equal(1, result.Result?.Succeeded);
         Assert.Equal(MonitorApplyStatus.Applied, result.Result?.Session.Monitors[0].ApplyStatus);
-        Assert.Equal(MonitorApplyStatus.Clean, result.Result?.Session.Monitors[1].ApplyStatus);
+        Assert.Equal(MonitorApplyStatus.Pending, result.Result?.Session.Monitors[1].ApplyStatus);
     }
 
     [Fact]
@@ -100,10 +100,10 @@ public sealed class ApplyWorkflowTests
         var applier = new BlockingApplier(blockOnCall: 1);
         var workspace = Workspace(CreateSession("DISPLAY-1"));
         var workflow = Workflow(workspace, applier);
-        var first = workflow.RunAsync(ApplyWorkflowRequest.AllReadySources());
+        var first = workflow.RunAsync(ApplyWorkflowRequest.PendingReadySources());
         await applier.Blocked;
 
-        var second = await workflow.RunAsync(ApplyWorkflowRequest.AllReadySources());
+        var second = await workflow.RunAsync(ApplyWorkflowRequest.PendingReadySources());
 
         Assert.Equal(ApplyWorkflowStatus.AlreadyRunning, second.Status);
         Assert.Equal(1, applier.CallCount);
@@ -118,7 +118,7 @@ public sealed class ApplyWorkflowTests
         var workflow = Workflow(workspace, new SuccessfulApplier());
 
         var result = await workflow.RunAsync(
-            ApplyWorkflowRequest.AllReadySources(),
+            ApplyWorkflowRequest.PendingReadySources(),
             _ => throw new InvalidOperationException("progress failed"));
 
         Assert.Equal(ApplyWorkflowStatus.UnexpectedFailure, result.Status);
@@ -145,7 +145,14 @@ public sealed class ApplyWorkflowTests
                     0),
                 $"Display {index + 1}",
                 WallpaperSource.FromSolidColor("#112233"),
-                WallpaperPlacement.Default)).ToList());
+                WallpaperPlacement.Default)).ToList()) is var session
+            ? session with
+            {
+                Monitors = session.Monitors.Select(monitor => monitor.WithPendingAssignment(
+                    monitor.DesiredAssignment with { Source = WallpaperSource.FromSolidColor("#445566") },
+                    hasUnsavedPresetChanges: true)).ToList(),
+            }
+            : throw new InvalidOperationException();
 
     private sealed class PassthroughRenderer : IWallpaperRenderer
     {

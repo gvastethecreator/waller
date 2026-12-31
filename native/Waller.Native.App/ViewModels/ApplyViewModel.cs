@@ -1,6 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.UI.Xaml;
+using Waller.Native.Core.Models;
 using Waller.Native.Core.Sessions;
 using Waller.Native.Workflows.Apply;
 using Waller.Native.Workflows.Shell;
@@ -15,44 +15,57 @@ public sealed partial class ApplyViewModel : ObservableObject
     private readonly SlideshowWorkflow slideshow;
     private readonly IShellWorkspace workspace;
     private readonly Func<LocalizedText> text;
-    private readonly ApplyTextPresenter applyText;
-    private readonly Action<string> setStatus;
-    private readonly Action<bool> refreshSessionSurface;
-    private readonly Action notifyWorkspaceStateChanged;
-    private ApplyProgress? lastProgress;
+    private readonly Action<string, NoticeTone> report;
+    private readonly Action<ApplyProgress> showProgress;
+    private readonly Action<bool> refreshSession;
 
-    public ApplyViewModel(
+    internal ApplyViewModel(
         ApplyWorkflow workflow,
         RestorePointWorkflow restorePoints,
         SlideshowWorkflow slideshow,
         IShellWorkspace workspace,
         Func<LocalizedText> text,
-        Action<string> setStatus,
-        Action<bool> refreshSessionSurface,
-        Action notifyWorkspaceStateChanged)
+        Action<string, NoticeTone> report,
+        Action<ApplyProgress> showProgress,
+        Action<bool> refreshSession)
     {
-        this.workflow = workflow ?? throw new ArgumentNullException(nameof(workflow));
-        this.restorePoints = restorePoints ?? throw new ArgumentNullException(nameof(restorePoints));
-        this.slideshow = slideshow ?? throw new ArgumentNullException(nameof(slideshow));
-        this.workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
-        this.text = LocalizedTextSource.Require(text);
-        this.setStatus = setStatus ?? throw new ArgumentNullException(nameof(setStatus));
-        this.refreshSessionSurface = refreshSessionSurface ?? throw new ArgumentNullException(nameof(refreshSessionSurface));
-        this.notifyWorkspaceStateChanged = notifyWorkspaceStateChanged
-            ?? throw new ArgumentNullException(nameof(notifyWorkspaceStateChanged));
-        applyText = new ApplyTextPresenter(this.text);
+        ArgumentNullException.ThrowIfNull(workflow);
+        ArgumentNullException.ThrowIfNull(restorePoints);
+        ArgumentNullException.ThrowIfNull(slideshow);
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(report);
+        ArgumentNullException.ThrowIfNull(showProgress);
+        ArgumentNullException.ThrowIfNull(refreshSession);
+        this.workflow = workflow;
+        this.restorePoints = restorePoints;
+        this.slideshow = slideshow;
+        this.workspace = workspace;
+        this.text = text;
+        this.report = report;
+        this.showProgress = showProgress;
+        this.refreshSession = refreshSession;
     }
-
-    [ObservableProperty]
-    public partial string ProgressText { get; set; } = string.Empty;
 
     public LocalizedText Text => text();
 
-    public bool IsApplying => workflow.IsRunning;
+    public bool IsApplying => workspace.IsApplyActive;
 
-    public bool CanStartApply => workspace.CanStartApply;
+    public bool CanApply => !IsApplying && workspace.ActiveSession.HasPendingChanges;
 
-    public Visibility ProgressVisibility => VisibilityStates.When(IsApplying);
+    public string ApplyHint
+    {
+        get
+        {
+            var count = workspace.ActiveSession.PendingMonitorKeys.Count;
+            return count switch
+            {
+                0 => Text.NoChanges,
+                1 => Text.ApplyOne,
+                _ => Text.Format(Text.ApplyManyFormat, count),
+            };
+        }
+    }
 
     /// <summary>True while a Folder monitor rotates, so closing the window keeps Waller in the tray.</summary>
     public bool IsSlideshowRunning => slideshow.HasRotatingMonitors(workspace.ActiveSession);
@@ -63,120 +76,106 @@ public sealed partial class ApplyViewModel : ObservableObject
     /// <summary>Applies Folder monitors whose rotation slot changed. Called by a timer.</summary>
     public async Task AdvanceSlideshowAsync(DateTimeOffset now)
     {
-        if (!CanStartApply)
+        if (IsApplying)
         {
             return;
         }
 
         foreach (var monitorKey in slideshow.DueMonitorKeys(workspace.ActiveSession, now))
         {
-            await RunAsync(ApplyWorkflowRequest.MonitorReadySource(monitorKey), captureRestorePoint: false);
-        }
-    }
-
-    public void RefreshLocalizedSurface()
-    {
-        OnPropertyChanged(nameof(Text));
-        if (!IsApplying)
-        {
-            return;
-        }
-
-        ProgressText = lastProgress is null
-            ? applyText.Preparing
-            : applyText.Progress(lastProgress);
-    }
-
-    public void NotifyWorkspaceStateChanged()
-    {
-        OnPropertyChanged(nameof(CanStartApply));
-    }
-
-    [RelayCommand]
-    private async Task ApplyAll()
-    {
-        if (CanStartApply)
-        {
-            await RunAsync(ApplyWorkflowRequest.AllReadySources());
+            await RunAsync(ApplyWorkflowRequest.MonitorReadySource(monitorKey), isRotation: true);
         }
     }
 
     [RelayCommand]
-    private async Task ApplyMonitor(MonitorRowViewModel? monitor)
+    private async Task ApplyPending()
     {
-        if (CanStartApply && monitor is not null)
+        if (CanApply)
+        {
+            await RunAsync(ApplyWorkflowRequest.PendingReadySources());
+        }
+    }
+
+    [RelayCommand]
+    private async Task ApplyMonitor(MonitorTileViewModel? monitor)
+    {
+        if (!IsApplying && monitor is not null)
         {
             await RunAsync(ApplyWorkflowRequest.MonitorReadySource(monitor.MonitorKey));
         }
     }
 
     [RelayCommand]
-    private void CancelApply()
-    {
-        if (workflow.Cancel())
-        {
-            lastProgress = null;
-            ProgressText = applyText.Cancelled;
-        }
-    }
+    private void CancelApply() => workflow.Cancel();
 
-    private async Task<bool> RunAsync(ApplyWorkflowRequest request, bool captureRestorePoint = true)
+    /// <summary>The session, the language or a running Apply changed.</summary>
+    internal void Refresh() => OnPropertyChanged(string.Empty);
+
+    private async Task RunAsync(ApplyWorkflowRequest request, bool isRotation = false)
     {
-        ArgumentNullException.ThrowIfNull(request);
-        lastProgress = null;
-        ProgressText = applyText.Preparing;
-        if (captureRestorePoint)
+        if (!isRotation)
         {
             await restorePoints.CaptureAsync(workspace.ActiveSession);
         }
 
-        var run = workflow.RunAsync(request, progress =>
-        {
-            lastProgress = progress;
-            ProgressText = applyText.Progress(progress);
-        });
-        NotifyApplyStateChanged();
-
-        try
-        {
-            return PresentResult(await run);
-        }
-        finally
-        {
-            lastProgress = null;
-            NotifyApplyStateChanged();
-        }
-    }
-
-    private bool PresentResult(ApplyWorkflowResult outcome)
-    {
-        ArgumentNullException.ThrowIfNull(outcome);
+        var run = workflow.RunAsync(request, isRotation ? null : ShowProgress);
+        refreshSession(false);
+        var outcome = await run;
         if (outcome.Result is { } result)
         {
             workspace.ReplaceActiveSession(result.Session);
-            refreshSessionSurface(false);
         }
 
-        ProgressText = string.Empty;
-        setStatus(outcome.Status switch
-        {
-            ApplyWorkflowStatus.Completed => applyText.Result(outcome.Result!),
-            ApplyWorkflowStatus.Cancelled => applyText.Cancelled,
-            ApplyWorkflowStatus.AlreadyRunning or ApplyWorkflowStatus.Unavailable => Text.CheckValue,
-            ApplyWorkflowStatus.UnexpectedFailure => applyText.UnexpectedFailure,
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(outcome),
-                outcome.Status,
-                "Apply outcome is not supported."),
-        });
-        return outcome.Succeeded;
+        refreshSession(false);
+        Present(outcome);
     }
 
-    private void NotifyApplyStateChanged()
+    private void ShowProgress(ApplyProgress progress)
     {
-        OnPropertyChanged(nameof(IsApplying));
-        OnPropertyChanged(nameof(CanStartApply));
-        OnPropertyChanged(nameof(ProgressVisibility));
-        notifyWorkspaceStateChanged();
+        showProgress(progress);
+        if (progress.Status is MonitorApplyStatus.Applying or MonitorApplyStatus.Applied)
+        {
+            report(
+                Text.Format(
+                    progress.Status == MonitorApplyStatus.Applied ? Text.AppliedFormat : Text.ApplyingFormat,
+                    progress.MonitorName),
+                NoticeTone.Quiet);
+        }
+    }
+
+    private void Present(ApplyWorkflowResult outcome)
+    {
+        switch (outcome.Status)
+        {
+            case ApplyWorkflowStatus.Completed when outcome.Result is { Failed: 0, Skipped: 0 }:
+            case ApplyWorkflowStatus.AlreadyRunning:
+                break;
+            case ApplyWorkflowStatus.Completed:
+                report(FirstProblem(outcome.Result!.Session), NoticeTone.Error);
+                break;
+            case ApplyWorkflowStatus.Cancelled:
+                report(Text.ApplyCancelled, NoticeTone.Info);
+                break;
+            case ApplyWorkflowStatus.UnexpectedFailure:
+                report(Text.ApplyUnexpectedFailure, NoticeTone.Error);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(outcome), outcome.Status, "Apply outcome is not supported.");
+        }
+    }
+
+    private string FirstProblem(ActiveSession session)
+    {
+        var monitor = session.Monitors.FirstOrDefault(candidate =>
+            candidate.ApplyStatus == MonitorApplyStatus.Error
+            || WallpaperSourceFiles.IsMissingImageFile(candidate.DesiredAssignment.Source));
+        return monitor is null
+            ? Text.ApplyFailed
+            : Text.Format(
+                Text.MonitorProblemFormat,
+                monitor.Monitor.DisplayName,
+                Text.ApplyError(monitor.ApplyStatus == MonitorApplyStatus.Error
+                    ? monitor.ApplyError
+                    : ApplyErrorCodes.MissingImageSource));
     }
 }

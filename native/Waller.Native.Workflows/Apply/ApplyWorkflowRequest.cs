@@ -4,7 +4,7 @@ namespace Waller.Native.Workflows.Apply;
 
 public enum ApplyWorkflowTarget
 {
-    AllReadySources,
+    PendingReadySources,
     MonitorReadySource,
 }
 
@@ -22,8 +22,8 @@ public sealed record ApplyWorkflowRequest
 
     public string? MonitorKey { get; }
 
-    public static ApplyWorkflowRequest AllReadySources() =>
-        new(ApplyWorkflowTarget.AllReadySources, monitorKey: null);
+    public static ApplyWorkflowRequest PendingReadySources() =>
+        new(ApplyWorkflowTarget.PendingReadySources, monitorKey: null);
 
     public static ApplyWorkflowRequest MonitorReadySource(string monitorKey) =>
         new(ApplyWorkflowTarget.MonitorReadySource, monitorKey);

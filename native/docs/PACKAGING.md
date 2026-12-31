@@ -39,11 +39,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Verify.ps1 -SkipSmoke -Releas
 | Script | Purpose | Mutates machine state |
 | --- | --- | --- |
 | `scripts\Verify.ps1` | Runs lint/build/test/smoke/package gates. | Only when smoke registers debug package. |
-| `scripts\TestModalKeyboardContract.ps1` | Verifies modal Escape close and initial focus routing for Save As, Manage Presets, Settings, and delete confirmation. | No. |
+| `scripts\TestModalKeyboardContract.ps1` | Verifies that deleting a preset starts on Cancel, plus Escape, F2, Del, Enter and arrow-key routing. | No. |
 | `scripts\TestShellCommandContract.ps1` | Verifies top-shell command bindings, command gating, keyboard accelerators, and horizontal overflow handling. | No. |
 | `scripts\SmokeLaunch.ps1` | Builds, launches packaged app, verifies process/title, closes app. On registration conflict, runs the read-only package registration diagnostic automatically. | Registers debug package through `winapp run`. |
-| `scripts\SmokeSurface.ps1` | Builds, launches packaged app, verifies process/title/responding, checks shell and modal controls through UI Automation, optionally verifies Settings JSON roundtrip, closes app. | Registers debug package through `winapp run`; with `-SettingsRoundTrip`, temporarily writes and restores package-local `LocalCache\Local\Waller\settings.json`. |
-| `scripts\SmokeApply.ps1` | Builds, launches packaged app, invokes Apply all through UI Automation, verifies rendered PNGs, wallpaper path changes, and restores the previous wallpapers. | Temporarily changes current-user wallpapers, then restores them in `finally`. |
+| `scripts\SmokeSurface.ps1` | Builds, launches packaged app, verifies process/title/responding, checks header, monitor options, Settings and Presets controls through UI Automation, optionally verifies Settings JSON roundtrip, closes app. | Registers debug package through `winapp run`; with `-SettingsRoundTrip`, temporarily writes and restores package-local `LocalCache\Local\Waller\settings.json`. |
+| `scripts\SmokeApply.ps1` | Builds, launches packaged app, gives every monitor a test color, invokes Apply through UI Automation, verifies rendered PNGs, wallpaper path changes, and restores the previous wallpapers. | Temporarily changes current-user wallpapers, then restores them in `finally`. |
 | `scripts\BuildRelease.ps1` | Builds Release without launching/signing. | No. |
 | `scripts\PrepareDevCertificate.ps1` | Generates local dev PFX/CER. | Writes ignored files under `artifacts\signing\`. |
 | `scripts\PackageDevMsix.ps1` | Builds Release and creates signed dev MSIX. | Writes ignored files under `artifacts\packages\`. |

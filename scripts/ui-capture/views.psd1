@@ -6,7 +6,7 @@
     Height = 790
     Theme = 'dark'
     Scenario = @(
-        'workspace', 'settings', 'save-as', 'presets', 'presets-empty', 'delete'
+        'workspace', 'settings', 'save-as', 'presets', 'presets-empty', 'delete', 'no-monitors'
     )
     Output = '.scratch/ui-capture/views'
 }

@@ -1,15 +1,20 @@
 using Waller.Native.Core.Models;
+using Waller.Native.Core.Sessions;
 
 namespace Waller.Native.App.ViewModels;
 
 public sealed partial record LocalizedText
 {
-    public string Resolution(int width, int height) => $"{width} x {height}";
-
-    public string ResolutionWithScale(int width, int height, int scalePercent) =>
-        scalePercent is 0 or 100
-            ? Resolution(width, height)
-            : Format(ScaleFormat, Resolution(width, height), scalePercent);
+    public string FitMode(WallpaperFitMode fit) => fit switch
+    {
+        WallpaperFitMode.Cover => FitCover,
+        WallpaperFitMode.Contain => FitContain,
+        WallpaperFitMode.Stretch => FitStretch,
+        WallpaperFitMode.Center => FitCenter,
+        WallpaperFitMode.Tile => FitTile,
+        WallpaperFitMode.Span => FitSpan,
+        _ => throw new ArgumentOutOfRangeException(nameof(fit), fit, "Unknown fit mode."),
+    };
 
     public string Interval(int minutes) => minutes switch
     {
@@ -18,28 +23,25 @@ public sealed partial record LocalizedText
         _ => Format(IntervalMinutesFormat, minutes),
     };
 
-    public string Bounds(int x, int y) => $"{x}, {y}";
-
-    public string PlacementSummary(WallpaperPlacement placement) =>
-        PlacementText.Summary(placement, this);
-
-    public string MonitorStatusSummary(
-        MonitorApplyStatus applyStatus,
-        string? applyError,
-        bool isMissingImageSource,
-        bool hasUnsavedPresetChanges)
+    /// <summary>What the monitor shows: a file, a rotating folder, or a color.</summary>
+    public string Source(WallpaperSource source)
     {
-        var saved = hasUnsavedPresetChanges ? Unsaved : Saved;
-        if (isMissingImageSource)
-        {
-            return $"{MissingSource} - {saved}";
-        }
+        ArgumentNullException.ThrowIfNull(source);
 
-        if (applyStatus == MonitorApplyStatus.Error && !string.IsNullOrWhiteSpace(applyError))
+        return source.Kind switch
         {
-            return $"{Error}: {ApplyErrorLabel(applyError)} - {saved}";
-        }
-
-        return $"{ApplyStatus(applyStatus)} - {saved}";
+            WallpaperSourceKind.Image => source.ImagePath ?? Image,
+            WallpaperSourceKind.Folder => Format(FolderSummaryFormat, source.FolderPath ?? Folder, Interval(source.IntervalMinutes)),
+            WallpaperSourceKind.SolidColor => source.ColorHex ?? Color,
+            WallpaperSourceKind.Empty => ColorHex.Black,
+            _ => throw new ArgumentOutOfRangeException(nameof(source), source.Kind, "Unknown source kind."),
+        };
     }
+
+    public string ApplyError(string? applyError) => applyError switch
+    {
+        ApplyErrorCodes.MissingImageSource => MissingImage,
+        ApplyErrorCodes.WallpaperApplyFailed => WallpaperApplyFailed,
+        _ => ApplyFailed,
+    };
 }

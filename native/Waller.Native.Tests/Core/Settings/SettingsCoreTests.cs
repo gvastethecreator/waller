@@ -1,3 +1,4 @@
+using System.Globalization;
 using Waller.Native.Core.Models;
 using Waller.Native.Core.Presets;
 using Waller.Native.Core.Rendering;
@@ -16,14 +17,18 @@ public sealed partial class CoreArchitectureTests
     public void AppLanguages_NormalizesSupportedLanguageCodes()
     {
         Assert.Equal(AppLanguages.English, AppLanguages.NormalizeOrDefault("EN"));
-        Assert.Equal(AppLanguages.English, AppLanguages.NormalizeOrDefault("es"));
-        Assert.Equal(AppLanguages.English, AppLanguages.NormalizeOrDefault("fr"));
-        Assert.Contains(AppLanguages.English, AppLanguages.Supported);
-        Assert.DoesNotContain(AppLanguages.Spanish, AppLanguages.Supported);
-        Assert.Equal("en", AppLanguages.CultureFor("EN").Name);
-        Assert.Equal("en", AppLanguages.CultureFor("ES").Name);
-        Assert.Equal("en", AppLanguages.CultureFor("fr").Name);
+        Assert.Equal(AppLanguages.Spanish, AppLanguages.NormalizeOrDefault("Es"));
+        Assert.Equal(AppLanguages.Automatic, AppLanguages.NormalizeOrDefault("fr"));
     }
+
+    [Theory]
+    [InlineData("auto", "es-AR", "es")]
+    [InlineData("auto", "en-US", "en")]
+    [InlineData("auto", "fr-FR", "en")]
+    [InlineData("en", "es-AR", "en")]
+    [InlineData("es", "en-US", "es")]
+    public void AppLanguages_ResolvePrefersTheChoiceOverTheSystem(string preference, string system, string expected) =>
+        Assert.Equal(expected, AppLanguages.Resolve(preference, CultureInfo.GetCultureInfo(system)));
 
     [Fact]
     public async Task UserSettingsStore_RoundTripsSettings()
@@ -36,6 +41,7 @@ public sealed partial class CoreArchitectureTests
             {
                 Theme = AppThemePreference.Dark,
                 Language = "es",
+                LanguagePreferenceWasSet = true,
                 LastSelectedPresetId = Guid.NewGuid(),
             };
 
@@ -43,7 +49,7 @@ public sealed partial class CoreArchitectureTests
             var loaded = await store.LoadAsync();
 
             Assert.Equal(AppThemePreference.Dark, loaded.Theme);
-            Assert.Equal("en", loaded.Language);
+            Assert.Equal("es", loaded.Language);
             Assert.Equal(settings.LastSelectedPresetId, loaded.LastSelectedPresetId);
         }
         finally
@@ -175,7 +181,6 @@ public sealed partial class CoreArchitectureTests
             var tempFiles = Directory.EnumerateFiles(root, "*.tmp").ToList();
 
             Assert.Equal(AppThemePreference.Dark, loaded.Theme);
-            Assert.Equal("en", loaded.Language);
             Assert.Empty(tempFiles);
         }
         finally
@@ -263,7 +268,7 @@ public sealed partial class CoreArchitectureTests
             var loaded = await store.LoadAsync();
 
             Assert.Equal(UserSettings.Default.Theme, loaded.Theme);
-            Assert.Equal(AppLanguages.English, loaded.Language);
+            Assert.Equal(AppLanguages.Automatic, loaded.Language);
             Assert.Equal(UserSettingsPolicy.MinWindowWidth, loaded.WindowWidth);
             Assert.Equal(UserSettingsPolicy.MinWindowHeight, loaded.WindowHeight);
         }
@@ -277,17 +282,17 @@ public sealed partial class CoreArchitectureTests
     }
 
     [Fact]
-    public async Task UserSettingsStore_MigratesLegacyLanguageToEnglish()
+    public async Task UserSettingsStore_MovesLanguageNobodyChoseToAutomatic()
     {
         var root = Path.Combine(Path.GetTempPath(), $"waller-settings-tests-{Guid.NewGuid():N}");
         try
         {
             var store = new UserSettingsStore(root);
-            await store.SaveAsync(UserSettings.Default with { Language = "ES" });
+            await store.SaveAsync(UserSettings.Default with { Language = "en" });
 
             var loaded = await store.LoadAsync();
 
-            Assert.Equal("en", loaded.Language);
+            Assert.Equal(AppLanguages.Automatic, loaded.Language);
         }
         finally
         {
@@ -409,7 +414,7 @@ public sealed partial class CoreArchitectureTests
 
         var normalized = UserSettingsPolicy.Normalize(settings);
 
-        Assert.Equal(AppLanguages.English, normalized.Language);
+        Assert.Equal(AppLanguages.Automatic, normalized.Language);
     }
 
     [Fact]
@@ -427,6 +432,7 @@ public sealed partial class CoreArchitectureTests
         {
             Theme = (AppThemePreference)999,
             Language = "ES",
+            LanguagePreferenceWasSet = true,
             WindowWidth = 1,
             WindowHeight = 2,
             WindowX = 100,
@@ -434,7 +440,7 @@ public sealed partial class CoreArchitectureTests
         });
 
         Assert.Equal(UserSettings.Default.Theme, normalized.Theme);
-        Assert.Equal(AppLanguages.English, normalized.Language);
+        Assert.Equal(AppLanguages.Spanish, normalized.Language);
         Assert.Equal(UserSettingsPolicy.MinWindowWidth, normalized.WindowWidth);
         Assert.Equal(UserSettingsPolicy.MinWindowHeight, normalized.WindowHeight);
         Assert.Null(normalized.WindowX);
@@ -555,7 +561,7 @@ public sealed partial class CoreArchitectureTests
             presetId);
 
         Assert.Equal(AppThemePreference.Dark, updated.Theme);
-        Assert.Equal(AppLanguages.English, updated.Language);
+        Assert.Equal(AppLanguages.Spanish, updated.Language);
         Assert.Equal(presetId, updated.LastSelectedPresetId);
         Assert.Equal(1280, updated.WindowWidth);
         Assert.Equal(720, updated.WindowHeight);
@@ -586,7 +592,7 @@ public sealed partial class CoreArchitectureTests
             "ES",
             lastSelectedPresetId: null);
 
-        Assert.Equal(AppLanguages.English, updated.Language);
+        Assert.Equal(AppLanguages.Spanish, updated.Language);
     }
 
     [Fact]
@@ -638,7 +644,7 @@ public sealed partial class CoreArchitectureTests
         var updated = current.WithLastSelectedPreset(presetId);
 
         Assert.Equal(AppThemePreference.Dark, updated.Theme);
-        Assert.Equal(AppLanguages.English, updated.Language);
+        Assert.Equal(AppLanguages.Spanish, updated.Language);
         Assert.Equal(presetId, updated.LastSelectedPresetId);
         Assert.Equal(1280, updated.WindowWidth);
         Assert.Equal(720, updated.WindowHeight);

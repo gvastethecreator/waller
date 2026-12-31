@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Waller.Native.App.Controls.PresetsPanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Waller.Native.App.Controls">
+    <StackPanel Width="336" Spacing="2">
+        <ScrollViewer MaxHeight="388" HorizontalScrollMode="Disabled">
+            <StackPanel
+                x:Name="Rows"
+                AutomationProperties.AutomationId="PresetList"
+                AutomationProperties.Name="{x:Bind ViewModel.Text.Presets, Mode=OneWay}"
+                Spacing="2"
+                XYFocusKeyboardNavigation="Enabled" />
+        </ScrollViewer>
+
+        <Button
+            x:Name="SaveButton"
+            AutomationProperties.AutomationId="SaveButton"
+            AutomationProperties.Name="{x:Bind ViewModel.Text.SaveChanges, Mode=OneWay}"
+            Click="OnSaveClick"
+            IsEnabled="{x:Bind ViewModel.CanSave, Mode=OneWay}"
+            Style="{StaticResource WallerRowButtonStyle}"
+            ToolTipService.ToolTip="Ctrl+S"
+            Visibility="{x:Bind ViewModel.HasUnsavedChanges, Mode=OneWay}">
+            <controls:IconText Glyph="&#xE73E;" Text="{x:Bind ViewModel.Text.SaveChanges, Mode=OneWay}" />
+        </Button>
+
+        <Grid Height="36">
+            <Button
+                x:Name="SaveAsButton"
+                AutomationProperties.AutomationId="SaveAsButton"
+                AutomationProperties.Name="{x:Bind ViewModel.Text.SaveAsPreset, Mode=OneWay}"
+                Command="{x:Bind ViewModel.SaveAsCommand}"
+                IsEnabled="{x:Bind ViewModel.CanSave, Mode=OneWay}"
+                Style="{StaticResource WallerRowButtonStyle}"
+                ToolTipService.ToolTip="Ctrl+Shift+S">
+                <controls:IconText Glyph="&#xE710;" Text="{x:Bind ViewModel.Text.SaveAsPreset, Mode=OneWay}" />
+            </Button>
+            <Grid
+                x:Name="Naming"
+                Background="{ThemeResource WallerRaisedBrush}"
+                ColumnSpacing="4"
+                Visibility="{x:Bind ViewModel.IsNamingNew, Mode=OneWay}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox
+                    x:Name="NewNameBox"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="NewPresetNameTextBox"
+                    AutomationProperties.Name="{x:Bind ViewModel.Text.PresetName, Mode=OneWay}"
+                    KeyDown="OnNewNameKeyDown"
+                    MaxLength="80"
+                    Text="{x:Bind ViewModel.NewName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <Button
+                    x:Name="ConfirmSaveAsButton"
+                    Grid.Column="1"
+                    AutomationProperties.AutomationId="ConfirmSaveAsButton"
+                    AutomationProperties.Name="{x:Bind ViewModel.Text.Save, Mode=OneWay}"
+                    Click="OnConfirmSaveAsClick"
+                    Style="{StaticResource WallerIconButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.Text.Save, Mode=OneWay}">
+                    <FontIcon Glyph="&#xE73E;" Style="{StaticResource WallerIconStyle}" />
+                </Button>
+            </Grid>
+        </Grid>
+    </StackPanel>
+</UserControl>

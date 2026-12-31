@@ -40,8 +40,8 @@ public sealed class BasicPngWallpaperRenderer : IWallpaperRenderer
             WallpaperSourceKind.Image or WallpaperSourceKind.Folder => ImagePlacementRenderer.Render(
                 await ImageSourceDecoder.DecodeAsync(
                     WallpaperSourceFiles.CurrentImagePath(
-                        request.Assignment.Source,
-                        monitor.Identity.DisplayIndex,
+                        request.Assignment,
+                        monitor.Identity,
                         DateTimeOffset.UtcNow),
                     cancellationToken),
                 monitor.Bounds.Width,

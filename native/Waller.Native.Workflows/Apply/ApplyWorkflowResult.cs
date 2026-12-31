@@ -7,7 +7,6 @@ public enum ApplyWorkflowStatus
     Completed,
     Cancelled,
     AlreadyRunning,
-    Unavailable,
     UnexpectedFailure,
 }
 
@@ -55,9 +54,6 @@ public sealed record ApplyWorkflowResult
 
     public static ApplyWorkflowResult AlreadyRunning() =>
         new(ApplyWorkflowStatus.AlreadyRunning);
-
-    public static ApplyWorkflowResult Unavailable() =>
-        new(ApplyWorkflowStatus.Unavailable);
 
     public static ApplyWorkflowResult UnexpectedFailure(Exception error) =>
         new(ApplyWorkflowStatus.UnexpectedFailure, error: error ?? throw new ArgumentNullException(nameof(error)));

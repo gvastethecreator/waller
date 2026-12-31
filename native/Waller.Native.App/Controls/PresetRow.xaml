@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Waller.Native.App.Controls.PresetRow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Waller.Native.App.Controls"
+    IsTabStop="False"
+    KeyDown="OnKeyDown">
+    <Grid Height="62">
+        <Grid x:Name="Preset">
+            <Button
+                x:Name="LoadButton"
+                Height="62"
+                Padding="10,0,48,0"
+                AutomationProperties.AutomationId="LoadPresetButton"
+                AutomationProperties.Name="{x:Bind Item.Name, Mode=OneWay}"
+                Background="{x:Bind CurrentBackground(Item.IsCurrent, ActualTheme), Mode=OneWay}"
+                Click="OnLoadClick"
+                Style="{StaticResource WallerRowButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind Item.Name, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <controls:MiniDesktop x:Name="Desktop" Width="116" Height="44" />
+                    <TextBlock
+                        x:Name="NameText"
+                        MaxWidth="150"
+                        VerticalAlignment="Center"
+                        Text="{x:Bind Item.Name, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Button>
+            <Button
+                x:Name="OptionsButton"
+                Margin="0,0,8,0"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="PresetOptionsButton"
+                AutomationProperties.Name="{x:Bind Item.OptionsLabel, Mode=OneWay}"
+                Style="{StaticResource WallerIconButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind Item.Text.More, Mode=OneWay}"
+                Visibility="{x:Bind Item.IsPreset, Mode=OneWay}">
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuFlyoutItem
+                            AutomationProperties.AutomationId="RenamePresetItem"
+                            Click="OnRenameClick"
+                            KeyboardAcceleratorTextOverride="F2"
+                            Text="{x:Bind Item.Text.Rename, Mode=OneWay}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8AC;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            AutomationProperties.AutomationId="DuplicatePresetItem"
+                            Click="OnDuplicateClick"
+                            Text="{x:Bind Item.Text.Duplicate, Mode=OneWay}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE8C8;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem
+                            AutomationProperties.AutomationId="DeletePresetItem"
+                            Click="OnDeleteClick"
+                            KeyboardAcceleratorTextOverride="{x:Bind Item.Text.DeleteKey, Mode=OneWay}"
+                            Text="{x:Bind Item.Text.Delete, Mode=OneWay}">
+                            <MenuFlyoutItem.Icon>
+                                <FontIcon Glyph="&#xE74D;" />
+                            </MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                    </MenuFlyout>
+                </Button.Flyout>
+                <FontIcon Glyph="&#xE712;" Style="{StaticResource WallerIconStyle}" />
+            </Button>
+            <TextBox
+                x:Name="NameBox"
+                Margin="138,0,8,0"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="RenamePresetTextBox"
+                AutomationProperties.Name="{x:Bind Item.Text.PresetName, Mode=OneWay}"
+                KeyDown="OnNameKeyDown"
+                LostFocus="OnNameLostFocus"
+                MaxLength="80"
+                Text="{x:Bind Item.NameDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                Visibility="{x:Bind Item.IsRenaming, Mode=OneWay}" />
+        </Grid>
+
+        <Grid
+            x:Name="Confirmation"
+            Padding="12,0,8,0"
+            Background="{ThemeResource WallerHoverBrush}"
+            ColumnSpacing="6"
+            CornerRadius="{StaticResource ControlCornerRadius}"
+            Opacity="0"
+            Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                VerticalAlignment="Center"
+                Text="{x:Bind Item.DeleteQuestion, Mode=OneWay}"
+                TextTrimming="CharacterEllipsis"
+                ToolTipService.ToolTip="{x:Bind Item.DeleteQuestion, Mode=OneWay}" />
+            <Button
+                x:Name="CancelDeleteButton"
+                Grid.Column="1"
+                AutomationProperties.AutomationId="CancelDeletePresetButton"
+                AutomationProperties.HelpText="{x:Bind Item.DeleteQuestion, Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind Item.Text.Cancel, Mode=OneWay}"
+                Click="OnCancelDeleteClick"
+                Style="{StaticResource WallerButtonStyle}"
+                ToolTipService.ToolTip="Esc">
+                <TextBlock Text="{x:Bind Item.Text.Cancel, Mode=OneWay}" />
+            </Button>
+            <Button
+                x:Name="ConfirmDeleteButton"
+                Grid.Column="2"
+                AutomationProperties.AutomationId="ConfirmDeletePresetButton"
+                AutomationProperties.HelpText="{x:Bind Item.DeleteQuestion, Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind Item.Text.Delete, Mode=OneWay}"
+                Click="OnConfirmDeleteClick"
+                Style="{StaticResource WallerButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind Item.DeleteQuestion, Mode=OneWay}">
+                <TextBlock Foreground="{ThemeResource WallerErrorBrush}" Text="{x:Bind Item.Text.Delete, Mode=OneWay}" />
+            </Button>
+        </Grid>
+    </Grid>
+</UserControl>

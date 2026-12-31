@@ -10,7 +10,7 @@ namespace Waller.Native.Workflows.Slideshow;
 public sealed class SlideshowWorkflow
 {
     private readonly Dictionary<string, long> shownSlots = new(MonitorKeys.Comparer);
-    private readonly HashSet<string> resumed = MonitorKeys.CreateSet();
+    private readonly Dictionary<string, PresetAssignment> resumed = new(MonitorKeys.Comparer);
 
     /// <summary>Starts rotation for every Folder monitor on the next check, without a user Apply.</summary>
     public void Resume(ActiveSession session)
@@ -18,7 +18,7 @@ public sealed class SlideshowWorkflow
         ArgumentNullException.ThrowIfNull(session);
         foreach (var monitor in FolderMonitors(session))
         {
-            resumed.Add(monitor.Monitor.Identity.MonitorKey);
+            resumed[monitor.Monitor.Identity.MonitorKey] = monitor.DesiredAssignment;
             shownSlots.Remove(monitor.Monitor.Identity.MonitorKey);
         }
     }
@@ -31,11 +31,13 @@ public sealed class SlideshowWorkflow
         ArgumentNullException.ThrowIfNull(session);
 
         var due = new List<string>();
+        var pending = session.PendingMonitorKeys;
         foreach (var monitor in FolderMonitors(session))
         {
             var key = monitor.Monitor.Identity.MonitorKey;
-            if (!IsRunning(monitor))
+            if (!IsRunning(monitor) || (pending.Contains(key) && !IsResuming(monitor)))
             {
+                resumed.Remove(key);
                 shownSlots.Remove(key);
                 continue;
             }
@@ -65,8 +67,11 @@ public sealed class SlideshowWorkflow
     }
 
     private bool IsRunning(MonitorSession monitor) =>
-        monitor.LastAppliedAssignment?.Source.Kind == WallpaperSourceKind.Folder
-        || resumed.Contains(monitor.Monitor.Identity.MonitorKey);
+        monitor.LastAppliedAssignment == monitor.DesiredAssignment || IsResuming(monitor);
+
+    private bool IsResuming(MonitorSession monitor) =>
+        resumed.TryGetValue(monitor.Monitor.Identity.MonitorKey, out var assignment)
+        && assignment == monitor.DesiredAssignment;
 
     private static IEnumerable<MonitorSession> FolderMonitors(ActiveSession session) =>
         session.Monitors.Where(monitor => monitor.DesiredAssignment.Source.Kind == WallpaperSourceKind.Folder);

@@ -12,7 +12,8 @@ public sealed record ApplyProgress
         int Completed,
         int Total,
         string MonitorName,
-        MonitorApplyStatus Status)
+        MonitorApplyStatus Status,
+        string? MonitorKey = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(Completed);
         ArgumentOutOfRangeException.ThrowIfNegative(Total);
@@ -25,6 +26,7 @@ public sealed record ApplyProgress
         this.Total = Total;
         this.MonitorName = MonitorDisplayName.Normalize(MonitorName, nameof(MonitorName));
         this.Status = Status;
+        this.MonitorKey = MonitorKey;
     }
 
     public int Completed { get; }
@@ -32,6 +34,8 @@ public sealed record ApplyProgress
     public int Total { get; }
 
     public string MonitorName { get; }
+
+    public string? MonitorKey { get; }
 
     public MonitorApplyStatus Status
     {

@@ -315,48 +315,6 @@ function Invoke-WallerElementByAutomationId {
     $pattern.Invoke()
 }
 
-function Get-WallerElementNameByAutomationId {
-    param(
-        [System.Windows.Automation.AutomationElement]$Root,
-        [string]$AutomationId
-    )
-
-    $element = Wait-WallerElementByAutomationId -Root $Root -AutomationId $AutomationId
-    return $element.Current.Name
-}
-
-function Get-WallerApplyFailureDetails {
-    param([System.Windows.Automation.AutomationElement]$Root)
-
-    $elements = $Root.FindAll(
-        [System.Windows.Automation.TreeScope]::Descendants,
-        [System.Windows.Automation.Condition]::TrueCondition)
-    $details = [System.Collections.Generic.List[string]]::new()
-
-    foreach ($element in $elements) {
-        try {
-            $name = $element.Current.Name
-            if ([string]::IsNullOrWhiteSpace($name)) {
-                continue
-            }
-
-            if ($name -match "(?i)(error|failed|fallo|fallaron|wallpaper|interop|com|hresult|denied|access|exception|no pudo)") {
-                if (-not $details.Contains($name)) {
-                    $details.Add($name)
-                }
-            }
-        }
-        catch {
-        }
-    }
-
-    if ($details.Count -eq 0) {
-        return ""
-    }
-
-    return ($details | Select-Object -First 12) -join " | "
-}
-
 function Set-WallerLocalDataRootFromLaunch {
     param([string]$Aumid)
 
@@ -421,6 +379,25 @@ function Wait-WallerRenderedFiles {
     throw "Apply smoke did not observe rendered PNG output under $renderedRoot."
 }
 
+function Set-WallerTestColors {
+    param([System.Windows.Automation.AutomationElement]$Root)
+
+    # Apply only takes monitors that changed, so every one gets a color of its own.
+    $list = Wait-WallerElementByAutomationId -Root $Root -AutomationId "MonitorList"
+    $monitors = $list.FindAll(
+        [System.Windows.Automation.TreeScope]::Children,
+        [System.Windows.Automation.Condition]::TrueCondition)
+    $shade = 48
+    foreach ($monitor in $monitors) {
+        $monitor.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        Invoke-WallerElementByAutomationId -Root $Root -AutomationId "ColorButton"
+        $box = Wait-WallerElementByAutomationId -Root $Root -AutomationId "ColorHexTextBox"
+        $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue(("#{0:x2}{0:x2}{0:x2}" -f $shade))
+        Invoke-WallerElementByAutomationId -Root $Root -AutomationId "ColorButton"
+        $shade += 16
+    }
+}
+
 function Wait-WallerApplySuccess {
     param(
         [System.Windows.Automation.AutomationElement]$Root,
@@ -428,28 +405,24 @@ function Wait-WallerApplySuccess {
     )
 
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
-    $lastStatus = ""
     while ((Get-Date) -lt $deadline) {
-        $lastStatus = Get-WallerElementNameByAutomationId -Root $Root -AutomationId "StatusInfoBar"
-        if ($lastStatus -match "(?i)(Apply finished|Aplicar terminado)" -and
-            $lastStatus -match "(?i)(0 failed|0 fallaron)") {
-            return $lastStatus
+        # Only errors stay on screen until they are closed.
+        if (Find-WallerElementByAutomationId -Root $Root -AutomationId "CloseNoticeButton") {
+            $notice = Find-WallerElementByAutomationId -Root $Root -AutomationId "NoticeText"
+            throw "Apply smoke observed failed Apply status: $($notice.Current.Name)"
         }
 
-        if ($lastStatus -match "(?i)(failed|fallaron)" -and
-            $lastStatus -notmatch "(?i)(0 failed|0 fallaron)") {
-            $details = Get-WallerApplyFailureDetails -Root $Root
-            if ([string]::IsNullOrWhiteSpace($details)) {
-                throw "Apply smoke observed failed Apply status: $lastStatus"
-            }
-
-            throw "Apply smoke observed failed Apply status: $lastStatus Details: $details"
+        # Editing is back and nothing is left to apply.
+        $restore = Find-WallerElementByAutomationId -Root $Root -AutomationId "RestorePreviousButton"
+        $apply = Find-WallerElementByAutomationId -Root $Root -AutomationId "ApplyButton"
+        if ($restore.Current.IsEnabled -and -not $apply.Current.IsEnabled) {
+            return "Applied"
         }
 
         Start-Sleep -Milliseconds 250
     }
 
-    throw "Apply smoke did not observe successful Apply status. Last status: $lastStatus"
+    throw "Apply smoke did not observe a finished Apply."
 }
 
 function Count-WallerRenderedWallpaperPaths {
@@ -567,7 +540,8 @@ try {
     }
 
     $applyStartedAt = Get-Date
-    Invoke-WallerElementByAutomationId -Root $window -AutomationId "ApplyAllButton"
+    Set-WallerTestColors -Root $window
+    Invoke-WallerElementByAutomationId -Root $window -AutomationId "ApplyButton"
     $status = Wait-WallerApplySuccess -Root $window -TimeoutSeconds $ApplyTimeoutSeconds
     $renderedFiles = Wait-WallerRenderedFiles -Since $applyStartedAt -TimeoutSeconds $ApplyTimeoutSeconds
     $changedWallpaperPaths = Count-WallerRenderedWallpaperPaths -Backup $wallpaperBackup

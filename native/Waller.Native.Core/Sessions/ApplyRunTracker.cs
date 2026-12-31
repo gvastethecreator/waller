@@ -28,7 +28,8 @@ internal sealed class ApplyRunTracker
             completed,
             total,
             monitor.Monitor.DisplayName,
-            MonitorApplyStatus.Applying));
+            MonitorApplyStatus.Applying,
+            monitor.Monitor.Identity.MonitorKey));
     }
 
     public void RecordSuccess()
@@ -64,7 +65,8 @@ internal sealed class ApplyRunTracker
             completed,
             total,
             monitor.Monitor.DisplayName,
-            monitor.ApplyStatus));
+            monitor.ApplyStatus,
+            monitor.Monitor.Identity.MonitorKey));
     }
 
     public ApplySessionResult ToResult(ActiveSession session, IReadOnlyList<MonitorSession> monitors)

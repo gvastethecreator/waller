@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Waller.Native.App.Controls.MonitorDock"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Waller.Native.App.Controls"
+    AutomationProperties.AutomationControlType="ToolBar"
+    AutomationProperties.AutomationId="MonitorDock"
+    AutomationProperties.Name="{x:Bind ViewModel.SelectedMonitor.DisplayName, Mode=OneWay}">
+    <Border
+        x:Name="Surface"
+        Height="48"
+        Padding="6"
+        Background="{ThemeResource WallerPanelBrush}"
+        BorderBrush="{ThemeResource WallerMonitorBorderBrush}"
+        BorderThickness="{ThemeResource WallerSurfaceBorderThickness}"
+        CornerRadius="{StaticResource OverlayCornerRadius}">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button
+                x:Name="ImageButton"
+                AutomationProperties.AutomationId="ImageButton"
+                AutomationProperties.HelpText="{x:Bind ViewModel.ImageHint, Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind ViewModel.Text.Image, Mode=OneWay}"
+                Background="{x:Bind SelectedBackground(ViewModel.IsImage, ActualTheme), Mode=OneWay}"
+                Command="{x:Bind ViewModel.ChooseImageCommand}"
+                IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
+                Style="{StaticResource WallerQuietButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind ViewModel.ImageHint, Mode=OneWay}">
+                <controls:IconText Glyph="&#xE8B9;" ShowsText="{x:Bind ShowsLabels, Mode=OneWay}" Text="{x:Bind ViewModel.Text.Image, Mode=OneWay}" />
+            </Button>
+            <Button
+                x:Name="FolderButton"
+                AutomationProperties.AutomationId="FolderButton"
+                AutomationProperties.HelpText="{x:Bind ViewModel.FolderHint, Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind ViewModel.Text.Folder, Mode=OneWay}"
+                Background="{x:Bind SelectedBackground(ViewModel.IsFolder, ActualTheme), Mode=OneWay}"
+                Command="{x:Bind ViewModel.ChooseFolderCommand}"
+                IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
+                Style="{StaticResource WallerQuietButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind ViewModel.FolderHint, Mode=OneWay}">
+                <controls:IconText Glyph="&#xE8B7;" ShowsText="{x:Bind ShowsLabels, Mode=OneWay}" Text="{x:Bind ViewModel.Text.Folder, Mode=OneWay}" />
+            </Button>
+            <Button
+                x:Name="ColorButton"
+                AutomationProperties.AutomationId="ColorButton"
+                AutomationProperties.HelpText="{x:Bind ViewModel.ColorHint, Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind ViewModel.Text.Color, Mode=OneWay}"
+                Background="{x:Bind SelectedBackground(ViewModel.IsColor, ActualTheme), Mode=OneWay}"
+                IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
+                Style="{StaticResource WallerQuietButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind ViewModel.ColorHint, Mode=OneWay}">
+                <Button.Flyout>
+                    <Flyout
+                        x:Name="ColorFlyout"
+                        FlyoutPresenterStyle="{StaticResource WallerFlyoutPresenterStyle}"
+                        Placement="Top">
+                        <controls:ColorPanel x:Name="Colors" />
+                    </Flyout>
+                </Button.Flyout>
+                <controls:IconText Glyph="&#xE790;" ShowsText="{x:Bind ShowsLabels, Mode=OneWay}" Text="{x:Bind ViewModel.Text.Color, Mode=OneWay}" />
+            </Button>
+
+            <controls:RevealPanel IsOpen="{x:Bind ViewModel.IsFolder, Mode=OneWay}">
+                <Button
+                    x:Name="IntervalButton"
+                    AutomationProperties.AutomationId="IntervalButton"
+                    AutomationProperties.HelpText="{x:Bind ViewModel.IntervalLabel, Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind ViewModel.Text.ChangeEvery, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
+                    Style="{StaticResource WallerQuietButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.Text.ChangeEvery, Mode=OneWay}">
+                    <Button.Flyout>
+                        <MenuFlyout x:Name="IntervalMenu" Opening="OnIntervalMenuOpening" Placement="Top" />
+                    </Button.Flyout>
+                    <controls:IconText Glyph="&#xE823;" Text="{x:Bind ViewModel.IntervalLabel, Mode=OneWay}" />
+                </Button>
+            </controls:RevealPanel>
+
+            <controls:RevealPanel IsOpen="{x:Bind ViewModel.ShowsFit, Mode=OneWay}">
+                <Button
+                    x:Name="FitButton"
+                    AutomationProperties.AutomationId="FitButton"
+                    AutomationProperties.HelpText="{x:Bind ViewModel.FitLabel, Mode=OneWay}"
+                    AutomationProperties.Name="{x:Bind ViewModel.Text.Fit, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
+                    Style="{StaticResource WallerQuietButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.Text.Fit, Mode=OneWay}">
+                    <Button.Flyout>
+                        <MenuFlyout x:Name="FitMenu" Opening="OnFitMenuOpening" Placement="Top" />
+                    </Button.Flyout>
+                    <controls:IconText Glyph="&#xE9A6;" Text="{x:Bind ViewModel.FitLabel, Mode=OneWay}" />
+                </Button>
+            </controls:RevealPanel>
+
+            <controls:RevealPanel IsOpen="{x:Bind ViewModel.ShowsRecenter, Mode=OneWay}">
+                <Button
+                    x:Name="RecenterButton"
+                    AutomationProperties.AutomationId="RecenterButton"
+                    AutomationProperties.Name="{x:Bind ViewModel.Text.Recenter, Mode=OneWay}"
+                    Click="OnRecenterClick"
+                    IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
+                    Style="{StaticResource WallerIconButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.Text.Recenter, Mode=OneWay}">
+                    <FontIcon Glyph="&#xE81D;" Style="{StaticResource WallerIconStyle}" />
+                </Button>
+            </controls:RevealPanel>
+
+            <controls:RevealPanel IsOpen="{x:Bind ViewModel.ShowsApplyOnlyThis, Mode=OneWay}">
+                <Button
+                    x:Name="ApplyMonitorButton"
+                    AutomationProperties.AutomationId="ApplyMonitorButton"
+                    AutomationProperties.Name="{x:Bind ViewModel.Text.ApplyOnlyThis, Mode=OneWay}"
+                    Click="OnApplyMonitorClick"
+                    IsEnabled="{x:Bind ViewModel.CanEdit, Mode=OneWay}"
+                    Style="{StaticResource WallerIconButtonStyle}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.Text.ApplyOnlyThis, Mode=OneWay}">
+                    <FontIcon Glyph="&#xE73E;" Style="{StaticResource WallerIconStyle}" />
+                </Button>
+            </controls:RevealPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

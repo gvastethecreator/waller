@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Waller.Native.App.Controls.MonitorTile"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Waller.Native.App.Controls"
+    AllowDrop="True"
+    AutomationProperties.AutomationId="{x:Bind AutomationId}"
+    AutomationProperties.Name="{x:Bind Monitor.AccessibleName, Mode=OneWay}"
+    FocusVisualMargin="-5"
+    IsTabStop="True"
+    RenderTransformOrigin="0.5,0.5"
+    ToolTipService.ToolTip="{x:Bind Monitor.Details, Mode=OneWay}"
+    UseSystemFocusVisuals="True">
+    <UserControl.RenderTransform>
+        <CompositeTransform x:Name="Zoom" />
+    </UserControl.RenderTransform>
+
+    <Grid x:Name="Root" Background="Transparent">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="SelectionStates">
+                <VisualState x:Name="NotSelected" />
+                <VisualState x:Name="Selected">
+                    <VisualState.Setters>
+                        <Setter Target="Chip.Background" Value="{ThemeResource WallerChipSelectedBrush}" />
+                        <Setter Target="NumberText.Foreground" Value="{ThemeResource WallerChipSelectedTextBrush}" />
+                        <Setter Target="NumberText.FontWeight" Value="SemiBold" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="DotStates">
+                <VisualState x:Name="PendingDot" />
+                <VisualState x:Name="ProblemDot">
+                    <VisualState.Setters>
+                        <Setter Target="Dot.Fill" Value="{ThemeResource WallerChipErrorBrush}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <Border
+            Background="{ThemeResource WallerScreenBrush}"
+            BorderBrush="{ThemeResource WallerMonitorBorderBrush}"
+            BorderThickness="{ThemeResource WallerSurfaceBorderThickness}"
+            CornerRadius="{StaticResource WallerMonitorCornerRadius}">
+            <controls:WallpaperView x:Name="Wallpaper" />
+        </Border>
+
+        <Border
+            x:Name="ProblemPill"
+            Height="32"
+            Margin="8"
+            Padding="12,0"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Background="{ThemeResource WallerChipBrush}"
+            CornerRadius="{StaticResource OverlayCornerRadius}"
+            Visibility="{x:Bind Monitor.HasProblem, Mode=OneWay}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon
+                    Foreground="{ThemeResource WallerChipErrorBrush}"
+                    Glyph="&#xE7BA;"
+                    Style="{StaticResource WallerIconStyle}" />
+                <TextBlock
+                    x:Name="ProblemText"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource WallerChipTextBrush}"
+                    Text="{x:Bind Monitor.Problem, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Border>
+
+        <Border
+            x:Name="Chip"
+            Height="24"
+            MinWidth="24"
+            Margin="8"
+            Padding="8,0"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            Background="{ThemeResource WallerChipBrush}"
+            CornerRadius="{StaticResource WallerChipCornerRadius}">
+            <Border.BackgroundTransition>
+                <BrushTransition Duration="0:0:0.2" />
+            </Border.BackgroundTransition>
+            <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+                <Grid x:Name="DotRoom" Width="0">
+                    <Ellipse
+                        x:Name="Dot"
+                        Width="8"
+                        Height="8"
+                        Margin="0,0,-8,0"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        Fill="{ThemeResource WallerChipPendingBrush}"
+                        RenderTransformOrigin="0.5,0.5">
+                        <Ellipse.RenderTransform>
+                            <CompositeTransform x:Name="DotZoom" ScaleX="0" ScaleY="0" />
+                        </Ellipse.RenderTransform>
+                    </Ellipse>
+                </Grid>
+                <TextBlock
+                    x:Name="NumberText"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{ThemeResource WallerChipTextBrush}"
+                    Text="{x:Bind Monitor.Number, Mode=OneWay}" />
+            </StackPanel>
+        </Border>
+
+        <Border
+            x:Name="Check"
+            Width="44"
+            Height="44"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Background="{ThemeResource WallerChipBrush}"
+            CornerRadius="{StaticResource WallerCheckCornerRadius}"
+            Opacity="0"
+            RenderTransformOrigin="0.5,0.5"
+            Visibility="Collapsed">
+            <Border.RenderTransform>
+                <CompositeTransform x:Name="CheckZoom" />
+            </Border.RenderTransform>
+            <FontIcon
+                Foreground="{ThemeResource WallerChipTextBrush}"
+                Glyph="&#xE73E;"
+                Style="{StaticResource WallerIconStyle}" />
+        </Border>
+    </Grid>
+</UserControl>

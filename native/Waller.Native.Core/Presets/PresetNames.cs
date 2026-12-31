@@ -23,12 +23,9 @@ public static class PresetNames
         return trimmed;
     }
 
-    public static string DuplicateName(string sourceName, string? requestedName)
-    {
-        var baseName = string.IsNullOrWhiteSpace(requestedName)
-            ? Validate(sourceName)
+    /// <summary>The name for a copy: the one asked for, or the source name marked as a copy.</summary>
+    public static string DuplicateName(string sourceName, string? requestedName) =>
+        string.IsNullOrWhiteSpace(requestedName)
+            ? $"{Validate(sourceName)} copy"
             : Validate(requestedName);
-
-        return $"{baseName} copy";
-    }
 }

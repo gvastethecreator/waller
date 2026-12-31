@@ -1,133 +1,81 @@
 param(
-    [string]$ShellHeaderXamlPath = ".\Waller.Native.App\Controls\ShellHeader.xaml"
+    [string]$AppPath = ".\Waller.Native.App"
 )
 
 $ErrorActionPreference = "Stop"
 
 $nativeRoot = Split-Path -Parent $PSScriptRoot
-$shellHeaderFullPath = if ([System.IO.Path]::IsPathRooted($ShellHeaderXamlPath)) {
-    $ShellHeaderXamlPath
-}
-else {
-    Join-Path $nativeRoot $ShellHeaderXamlPath
-}
-
-if (-not (Test-Path -LiteralPath $shellHeaderFullPath)) {
-    throw "Shell command contract input not found: $shellHeaderFullPath"
-}
-
-[xml]$xaml = Get-Content -LiteralPath $shellHeaderFullPath -Raw
+$appFullPath = if ([System.IO.Path]::IsPathRooted($AppPath)) { $AppPath } else { Join-Path $nativeRoot $AppPath }
 $errors = @()
 
-function Get-ControlByAutomationId {
-    param([string]$AutomationId)
+function Read-Xaml {
+    param([string]$RelativePath)
 
-    return $xaml.SelectSingleNode("//*[@AutomationProperties.AutomationId='$AutomationId']")
-}
-
-function Get-Accelerator {
-    param($Button)
-
-    return $Button.SelectSingleNode(".//*[local-name()='KeyboardAccelerator']")
-}
-
-function Assert-RequiredBinding {
-    param(
-        $Node,
-        [string]$AttributeName,
-        [string]$ExpectedFragment,
-        [string]$Message
-    )
-
-    $value = $Node.GetAttribute($AttributeName)
-    if ($value -notlike "*$ExpectedFragment*") {
-        $script:errors += $Message
+    $path = Join-Path $appFullPath $RelativePath
+    if (-not (Test-Path -LiteralPath $path)) {
+        throw "Shell command contract input not found: $path"
     }
+
+    return [xml](Get-Content -LiteralPath $path -Raw)
 }
 
-$presetComboBox = Get-ControlByAutomationId "PresetComboBox"
-if ($null -eq $presetComboBox) {
-    $errors += "ShellHeader must keep PresetComboBox in the top shell."
-}
-else {
-    Assert-RequiredBinding $presetComboBox "IsEnabled" "CanUseShellCommands" "PresetComboBox must stay disabled while shell commands are blocked."
-    Assert-RequiredBinding $presetComboBox "ItemsSource" "Presets.Items" "PresetComboBox must use the focused Presets catalog."
-    Assert-RequiredBinding $presetComboBox "SelectedItem" "Presets.SelectedPreset" "PresetComboBox must stay bound to the focused selection."
+$documents = @{
+    Header = Read-Xaml "Controls\ShellHeader.xaml"
+    Presets = Read-Xaml "Controls\PresetsPanel.xaml"
+    Settings = Read-Xaml "Controls\SettingsPanel.xaml"
+    Page = Read-Xaml "MainPage.xaml"
 }
 
-$expectedCommands = @(
-    @{
-        AutomationId = "SaveButton"
-        Command = "Presets.SaveCommand"
-        IsEnabled = "CanUseShellCommands"
-        Key = "S"
-        Modifiers = "Control"
-    },
-    @{
-        AutomationId = "SaveAsButton"
-        Command = "Presets.SaveAsCommand"
-        IsEnabled = "CanUseShellCommands"
-        Key = "S"
-        Modifiers = "Control,Shift"
-    },
-    @{
-        AutomationId = "ManagePresetsButton"
-        Command = "Presets.ManagePresetsCommand"
-        IsEnabled = "CanUseShellCommands"
-        Key = "M"
-        Modifiers = "Control"
-    },
-    @{
-        AutomationId = "RefreshButton"
-        Command = "RefreshCommand"
-        IsEnabled = "CanStartApply"
-        Key = "R"
-        Modifiers = "Control"
-    },
-    @{
-        AutomationId = "SettingsButton"
-        Command = "OpenSettingsCommand"
-        IsEnabled = "CanUseShellCommands"
-        Key = "I"
-        Modifiers = "Control"
-    },
-    @{
-        AutomationId = "ApplyAllButton"
-        Command = "Apply.ApplyAllCommand"
-        IsEnabled = "Apply.CanStartApply"
-        Key = "Enter"
-        Modifiers = "Control"
-    }
+# What each command button needs to stay wired to.
+$expectedButtons = @(
+    @{ Document = "Header"; Id = "PresetsButton"; Attribute = "IsEnabled"; Fragment = "Presets.CanUsePresets" },
+    @{ Document = "Header"; Id = "PresetsButton"; Attribute = "AutomationProperties.Name"; Fragment = "Presets.AccessibleName" },
+    @{ Document = "Header"; Id = "RestorePreviousButton"; Attribute = "Command"; Fragment = "RestorePreviousCommand" },
+    @{ Document = "Header"; Id = "RestorePreviousButton"; Attribute = "IsEnabled"; Fragment = "CanEditSession" },
+    @{ Document = "Header"; Id = "ApplyButton"; Attribute = "Command"; Fragment = "Apply.ApplyPendingCommand" },
+    @{ Document = "Header"; Id = "ApplyButton"; Attribute = "IsEnabled"; Fragment = "Apply.CanApply" },
+    @{ Document = "Header"; Id = "CancelApplyButton"; Attribute = "Command"; Fragment = "Apply.CancelApplyCommand" },
+    @{ Document = "Presets"; Id = "SaveButton"; Attribute = "IsEnabled"; Fragment = "CanSave" },
+    @{ Document = "Presets"; Id = "SaveAsButton"; Attribute = "Command"; Fragment = "SaveAsCommand" },
+    @{ Document = "Presets"; Id = "SaveAsButton"; Attribute = "IsEnabled"; Fragment = "CanSave" },
+    @{ Document = "Settings"; Id = "DetectMonitorsButton"; Attribute = "Command"; Fragment = "DetectMonitorsCommand" },
+    @{ Document = "Settings"; Id = "DetectMonitorsButton"; Attribute = "IsEnabled"; Fragment = "CanEditSession" },
+    @{ Document = "Settings"; Id = "ClearCacheButton"; Attribute = "Command"; Fragment = "ClearCacheCommand" }
 )
 
-foreach ($expected in $expectedCommands) {
-    $button = Get-ControlByAutomationId $expected.AutomationId
+foreach ($expected in $expectedButtons) {
+    $button = $documents[$expected.Document].SelectSingleNode("//*[@AutomationProperties.AutomationId='$($expected.Id)']")
     if ($null -eq $button) {
-        $errors += "ShellHeader missing $($expected.AutomationId)."
-        continue
+        $errors += "$($expected.Document) missing $($expected.Id)."
     }
-
-    Assert-RequiredBinding $button "Command" $expected.Command "$($expected.AutomationId) must stay bound to $($expected.Command)."
-    Assert-RequiredBinding $button "IsEnabled" $expected.IsEnabled "$($expected.AutomationId) must stay gated by $($expected.IsEnabled)."
-
-    $accelerator = Get-Accelerator $button
-    if ($null -eq $accelerator) {
-        $errors += "$($expected.AutomationId) missing KeyboardAccelerator."
-        continue
-    }
-
-    if ($accelerator.GetAttribute("Key") -ne $expected.Key) {
-        $errors += "$($expected.AutomationId) accelerator key must stay $($expected.Key)."
-    }
-
-    if ($accelerator.GetAttribute("Modifiers") -ne $expected.Modifiers) {
-        $errors += "$($expected.AutomationId) accelerator modifiers must stay $($expected.Modifiers)."
+    elseif ($button.GetAttribute($expected.Attribute) -notlike "*$($expected.Fragment)*") {
+        $errors += "$($expected.Id) $($expected.Attribute) must stay bound to $($expected.Fragment)."
     }
 }
 
-$scrollViewer = $xaml.SelectSingleNode("//*[local-name()='ScrollViewer' and @HorizontalScrollBarVisibility='Auto' and @HorizontalScrollMode='Auto']")
-if ($null -eq $scrollViewer) {
-    $errors += "Shell command row must stay inside a horizontal ScrollViewer so narrow windows do not force header overflow."
+if ($null -eq $documents.Header.SelectSingleNode("//*[@AutomationProperties.AutomationId='SettingsButton']")) {
+    $errors += "Header missing SettingsButton."
+}
+
+# Page-level, so they work wherever the focus is.
+$expectedAccelerators = @(
+    @{ Key = "S"; Modifiers = "Control"; Handler = "OnSaveInvoked" },
+    @{ Key = "S"; Modifiers = "Control,Shift"; Handler = "OnSaveAsInvoked" },
+    @{ Key = "M"; Modifiers = "Control"; Handler = "OnPresetsInvoked" },
+    @{ Key = "I"; Modifiers = "Control"; Handler = "OnSettingsInvoked" },
+    @{ Key = "R"; Modifiers = "Control"; Handler = "OnDetectInvoked" },
+    @{ Key = "Enter"; Modifiers = "Control"; Handler = "OnApplyInvoked" }
+)
+
+foreach ($expected in $expectedAccelerators) {
+    $accelerator = $documents.Page.SelectSingleNode(
+        "//*[local-name()='KeyboardAccelerator' and @Key='$($expected.Key)' and @Modifiers='$($expected.Modifiers)']")
+    if ($null -eq $accelerator) {
+        $errors += "MainPage missing the $($expected.Modifiers)+$($expected.Key) accelerator."
+    }
+    elseif ($accelerator.GetAttribute("Invoked") -ne $expected.Handler) {
+        $errors += "$($expected.Modifiers)+$($expected.Key) must stay handled by $($expected.Handler)."
+    }
 }
 
 if ($errors.Count -gt 0) {

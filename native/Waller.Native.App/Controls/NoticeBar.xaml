@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Waller.Native.App.Controls.NoticeBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Waller.Native.App.Controls"
+    AutomationProperties.AutomationId="NoticeBar"
+    IsTabStop="False">
+    <Border
+        x:Name="Surface"
+        Height="36"
+        Padding="14,0"
+        HorizontalAlignment="Center"
+        Background="{ThemeResource WallerPanelBrush}"
+        BorderBrush="{ThemeResource WallerMonitorBorderBrush}"
+        BorderThickness="{ThemeResource WallerSurfaceBorderThickness}"
+        CornerRadius="{StaticResource ControlCornerRadius}"
+        Opacity="0"
+        Visibility="Collapsed">
+        <Border.RenderTransform>
+            <CompositeTransform x:Name="Shift" />
+        </Border.RenderTransform>
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <FontIcon
+                x:Name="ErrorIcon"
+                Foreground="{ThemeResource WallerErrorBrush}"
+                Glyph="&#xE7BA;"
+                Style="{StaticResource WallerIconStyle}" />
+            <TextBlock
+                x:Name="Message"
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="NoticeText"
+                TextTrimming="CharacterEllipsis" />
+            <Button
+                x:Name="CloseButton"
+                Grid.Column="2"
+                Width="28"
+                Height="28"
+                MinWidth="28"
+                Margin="0,0,-10,0"
+                AutomationProperties.AutomationId="CloseNoticeButton"
+                AutomationProperties.Name="{x:Bind ViewModel.Text.Close, Mode=OneWay}"
+                Click="OnCloseClick"
+                Style="{StaticResource WallerIconButtonStyle}"
+                ToolTipService.ToolTip="{x:Bind ViewModel.Text.Close, Mode=OneWay}">
+                <FontIcon Glyph="&#xE711;" Style="{StaticResource WallerIconStyle}" />
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

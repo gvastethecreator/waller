@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Waller.Native.App.Controls.ChoiceBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Waller.Native.App.Controls"
+    IsTabStop="False">
+    <UserControl.Resources>
+        <Style x:Key="ChoiceStyle" TargetType="RadioButton">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{ThemeResource WallerTextBrush}" />
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="FocusVisualMargin" Value="-1" />
+            <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid Background="Transparent" CornerRadius="{TemplateBinding CornerRadius}">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Content="{TemplateBinding Content}"
+                                Foreground="{TemplateBinding Foreground}" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <Grid
+        Height="36"
+        Padding="3"
+        Background="{ThemeResource WallerPanelBrush}"
+        BorderBrush="{ThemeResource WallerMonitorBorderBrush}"
+        BorderThickness="{ThemeResource WallerSurfaceBorderThickness}"
+        CornerRadius="{StaticResource ControlCornerRadius}">
+        <Border
+            x:Name="Indicator"
+            HorizontalAlignment="Left"
+            Background="{ThemeResource WallerHoverBrush}"
+            CornerRadius="{StaticResource WallerMonitorCornerRadius}">
+            <Border.RenderTransform>
+                <CompositeTransform x:Name="IndicatorShift" />
+            </Border.RenderTransform>
+        </Border>
+        <Grid x:Name="Choices" SizeChanged="OnChoicesSizeChanged" />
+    </Grid>
+</UserControl>

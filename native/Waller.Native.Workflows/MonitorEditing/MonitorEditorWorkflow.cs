@@ -20,6 +20,10 @@ public sealed class MonitorEditorWorkflow
             : MonitorDraftResult.Ready(MonitorEditorDraft.FromAssignment(monitor.DesiredAssignment));
     }
 
+    /// <summary>
+    /// Puts the draft on the monitor. A Span image belongs to every monitor that
+    /// shares it: choosing Span takes them all, and later edits keep them together.
+    /// </summary>
     public MonitorEditorResult Update(
         ActiveSession session,
         string monitorKey,
@@ -29,7 +33,9 @@ public sealed class MonitorEditorWorkflow
         monitorKey = MonitorKeys.Require(monitorKey, nameof(monitorKey));
         ArgumentNullException.ThrowIfNull(draft);
 
-        if (!ContainsMonitor(session, monitorKey))
+        var edited = session.Monitors.FirstOrDefault(candidate =>
+            MonitorKeys.Equals(candidate.Monitor.Identity.MonitorKey, monitorKey));
+        if (edited is null)
         {
             return MonitorEditorResult.MonitorMissing();
         }
@@ -48,11 +54,9 @@ public sealed class MonitorEditorWorkflow
                 ToPlacementOffset(draft.OffsetXPercent, nameof(draft.OffsetXPercent)),
                 ToPlacementOffset(draft.OffsetYPercent, nameof(draft.OffsetYPercent)))
                 .NormalizeOffsets();
-            var updated = editor.UpdateAssignment(
+            var updated = SharingMonitorKeys(session, edited, draft.FitMode).Aggregate(
                 session,
-                monitorKey,
-                sourceResult.Source!,
-                placement);
+                (current, key) => editor.UpdateAssignment(current, key, sourceResult.Source!, placement));
 
             return ReferenceEquals(updated, session)
                 ? MonitorEditorResult.Unchanged()
@@ -99,6 +103,23 @@ public sealed class MonitorEditorWorkflow
         return MonitorEditorResult.Updated(
             editor.ReassignMissingAssignment(session, missingMonitorKey, targetMonitorKey));
     }
+
+    private static IReadOnlyList<string> SharingMonitorKeys(
+        ActiveSession session,
+        MonitorSession edited,
+        WallpaperFitMode fitMode)
+    {
+        var joinsSpan = !IsSpan(edited);
+        return fitMode == WallpaperFitMode.Span
+            ? session.Monitors
+                .Where(monitor => joinsSpan || IsSpan(monitor))
+                .Select(monitor => monitor.Monitor.Identity.MonitorKey)
+                .ToList()
+            : [edited.Monitor.Identity.MonitorKey];
+    }
+
+    private static bool IsSpan(MonitorSession monitor) =>
+        monitor.DesiredAssignment.Placement.FitMode == WallpaperFitMode.Span;
 
     private static SourceResult CreateSource(MonitorEditorDraft draft)
     {

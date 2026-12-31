@@ -18,9 +18,9 @@ public sealed partial class CoreArchitectureTests
         var first = CreateMonitor("DISPLAY-1", 16, 16, WallpaperSource.FromImage(@"C:\missing-image-a.png"));
         var second = CreateMonitor("DISPLAY-2", 16, 16, WallpaperSource.FromSolidColor("#112233"));
         var third = CreateMonitor("DISPLAY-3", 16, 16, WallpaperSource.FromImage(@"C:\missing-image-b.png"));
-        var session = ActiveSession.FromMonitors([first, second, third]);
+        var session = AllPending(ActiveSession.FromMonitors([first, second, third]));
 
-        var result = ApplyPreflight.SkipMissingImageSources(session);
+        var result = ApplyPreflight.PendingWithoutMissingImages(session);
 
         Assert.Equal(2, result.SkippedMonitorKeys.Count);
         Assert.Equal(2, result.SkippedCount);
@@ -31,7 +31,7 @@ public sealed partial class CoreArchitectureTests
         Assert.Single(result.ReadyMonitorKeys);
         Assert.Contains("DISPLAY-2", result.ReadyMonitorKeys);
         Assert.Equal(MonitorApplyStatus.Error, result.Session.Monitors[0].ApplyStatus);
-        Assert.Equal(MonitorApplyStatus.Clean, result.Session.Monitors[1].ApplyStatus);
+        Assert.Equal(MonitorApplyStatus.Pending, result.Session.Monitors[1].ApplyStatus);
         Assert.Equal(MonitorApplyStatus.Error, result.Session.Monitors[2].ApplyStatus);
         Assert.Equal(ApplyErrorCodes.MissingImageSource, result.Session.Monitors[0].ApplyError);
     }
@@ -90,12 +90,12 @@ public sealed partial class CoreArchitectureTests
     }
 
     [Fact]
-    public void ApplyPreflight_SkipMissingImageSourcesRejectsNullSession()
+    public void ApplyPreflight_PendingWithoutMissingImagesRejectsNullSession()
     {
         ActiveSession? session = null;
 
         var error = Assert.Throws<ArgumentNullException>(() =>
-            ApplyPreflight.SkipMissingImageSources(session!));
+            ApplyPreflight.PendingWithoutMissingImages(session!));
 
         Assert.Equal("session", error.ParamName);
     }
@@ -487,7 +487,7 @@ public sealed partial class CoreArchitectureTests
             "monitor" => service.ApplyMonitorAsync(session!, "DISPLAY-1"),
             "monitor-ready" => service.ApplyMonitorReadySourceAsync(session!, "DISPLAY-1"),
             "all" => service.ApplyAllAsync(session!),
-            "all-ready" => service.ApplyAllReadySourcesAsync(session!),
+            "all-ready" => service.ApplyPendingReadySourcesAsync(session!),
             "matching" => service.ApplyMatchingAsync(session!, _ => true),
             _ => throw new InvalidOperationException($"Unknown apply mode: {applyMode}"),
         });
@@ -1287,7 +1287,7 @@ public sealed partial class CoreArchitectureTests
     }
 
     [Fact]
-    public async Task WallpaperApplyService_ApplyAllReadySourcesSkipsMissingImages()
+    public async Task WallpaperApplyService_ApplyPendingReadySourcesSkipsMissingImages()
     {
         var root = Path.Combine(Path.GetTempPath(), $"waller-apply-tests-{Guid.NewGuid():N}");
         try
@@ -1297,9 +1297,9 @@ public sealed partial class CoreArchitectureTests
             var service = new WallpaperApplyService(renderer, applier);
             var first = CreateMonitor("DISPLAY-1", 16, 16, WallpaperSource.FromSolidColor("#112233"));
             var second = CreateMonitor("DISPLAY-2", 16, 16, WallpaperSource.FromImage(@"C:\missing-image.png"));
-            var session = ActiveSession.FromMonitors([first, second]);
+            var session = AllPending(ActiveSession.FromMonitors([first, second]));
 
-            var result = await service.ApplyAllReadySourcesAsync(session);
+            var result = await service.ApplyPendingReadySourcesAsync(session);
 
             Assert.Equal(1, result.Succeeded);
             Assert.Equal(0, result.Failed);
@@ -1320,7 +1320,7 @@ public sealed partial class CoreArchitectureTests
     }
 
     [Fact]
-    public async Task WallpaperApplyService_ApplyAllReadySourcesSkipsAllMissingImagesWithoutRendering()
+    public async Task WallpaperApplyService_ApplyPendingReadySourcesSkipsAllMissingImagesWithoutRendering()
     {
         var root = Path.Combine(Path.GetTempPath(), $"waller-apply-tests-{Guid.NewGuid():N}");
         try
@@ -1330,10 +1330,10 @@ public sealed partial class CoreArchitectureTests
             var service = new WallpaperApplyService(renderer, applier);
             var first = CreateMonitor("DISPLAY-1", 16, 16, WallpaperSource.FromImage(@"C:\missing-image-a.png"));
             var second = CreateMonitor("DISPLAY-2", 16, 16, WallpaperSource.FromImage(@"C:\missing-image-b.png"));
-            var session = ActiveSession.FromMonitors([first, second]);
+            var session = AllPending(ActiveSession.FromMonitors([first, second]));
             var progressEvents = new List<ApplyProgress>();
 
-            var result = await service.ApplyAllReadySourcesAsync(session, progress => progressEvents.Add(progress));
+            var result = await service.ApplyPendingReadySourcesAsync(session, progress => progressEvents.Add(progress));
 
             Assert.Equal(0, result.Succeeded);
             Assert.Equal(0, result.Failed);
@@ -1357,7 +1357,7 @@ public sealed partial class CoreArchitectureTests
     }
 
     [Fact]
-    public async Task WallpaperApplyService_ApplyAllReadySourcesWithNoMonitorsDoesNotRender()
+    public async Task WallpaperApplyService_ApplyPendingReadySourcesWithNoMonitorsDoesNotRender()
     {
         var root = Path.Combine(Path.GetTempPath(), $"waller-apply-tests-{Guid.NewGuid():N}");
         try
@@ -1366,7 +1366,7 @@ public sealed partial class CoreArchitectureTests
             var service = CreateApplyService(root, applier);
             var session = ActiveSession.FromMonitors([]);
 
-            var result = await service.ApplyAllReadySourcesAsync(session);
+            var result = await service.ApplyPendingReadySourcesAsync(session);
 
             Assert.Equal(0, result.Succeeded);
             Assert.Equal(0, result.Failed);
@@ -1417,4 +1417,66 @@ public sealed partial class CoreArchitectureTests
             }
         }
     }
+
+    [Fact]
+    public async Task WallpaperApplyService_ApplyPendingLeavesUnchangedMonitorsAlone()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"waller-apply-tests-{Guid.NewGuid():N}");
+        try
+        {
+            var applier = new RecordingWallpaperApplier(succeed: true);
+            var session = ActiveSession.FromMonitors([
+                CreateMonitor("DISPLAY-1", 16, 16, WallpaperSource.FromSolidColor("#112233")),
+                CreateMonitor("DISPLAY-2", 16, 16, WallpaperSource.FromSolidColor("#112233")),
+            ]);
+            session = new ActiveSessionEditor().UpdateAssignment(
+                session,
+                "DISPLAY-2",
+                WallpaperSource.FromSolidColor("#445566"),
+                WallpaperPlacement.Default);
+            var progressEvents = new List<ApplyProgress>();
+
+            var result = await CreateApplyService(root, applier).ApplyPendingReadySourcesAsync(session, progressEvents.Add);
+
+            Assert.Equal(1, result.Succeeded);
+            Assert.Equal(MonitorApplyStatus.Clean, result.Session.Monitors[0].ApplyStatus);
+            Assert.All(progressEvents, progress => Assert.Equal("DISPLAY-2", progress.MonitorKey));
+            Assert.False(result.Session.HasPendingChanges);
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void ActiveSession_LeavingASpanMakesTheRemainingMonitorsPending()
+    {
+        var span = new WallpaperPlacement(WallpaperFitMode.Span, WallpaperAnchor.Center);
+        var session = ActiveSession.FromMonitors(Enumerable.Range(0, 3).Select(index => new MonitorSnapshot(
+            new MonitorIdentity($"DISPLAY-{index}", null, index, 16, 16, index * 16, 0),
+            $"Display {index}",
+            WallpaperSource.FromSolidColor("#112233"),
+            span)).ToList());
+
+        Assert.False(session.HasPendingChanges);
+
+        var updated = new ActiveSessionEditor().UpdateAssignment(
+            session,
+            "DISPLAY-2",
+            WallpaperSource.FromSolidColor("#112233"),
+            WallpaperPlacement.Default);
+
+        Assert.Equal(3, updated.PendingMonitorKeys.Count);
+    }
+
+    private static ActiveSession AllPending(ActiveSession session) => session with
+    {
+        Monitors = session.Monitors
+            .Select(monitor => monitor with { LastAppliedAssignment = monitor.DesiredAssignment with { Source = WallpaperSource.Empty }, ApplyStatus = MonitorApplyStatus.Pending })
+            .ToList(),
+    };
 }

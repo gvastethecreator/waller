@@ -26,7 +26,9 @@ public static class UserSettingsPolicy
         return settings with
         {
             Theme = theme,
-            Language = AppLanguages.NormalizeOrDefault(settings.Language),
+            Language = settings.LanguagePreferenceWasSet
+                ? AppLanguages.NormalizeOrDefault(settings.Language)
+                : AppLanguages.Automatic,
             WindowWidth = Math.Max(MinWindowWidth, settings.WindowWidth),
             WindowHeight = Math.Max(MinWindowHeight, settings.WindowHeight),
             WindowX = windowX,

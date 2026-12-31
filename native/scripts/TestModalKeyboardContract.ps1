@@ -1,96 +1,61 @@
 param(
-    [string]$MainPageCodeBehindPath = ".\Waller.Native.App\MainPage.xaml.cs",
-    [string]$SaveAsModalXamlPath = ".\Waller.Native.App\Controls\SaveAsModal.xaml",
-    [string]$SaveAsModalCodeBehindPath = ".\Waller.Native.App\Controls\SaveAsModal.xaml.cs",
-    [string]$ManagePresetsModalXamlPath = ".\Waller.Native.App\Controls\ManagePresetsModal.xaml",
-    [string]$ManagePresetsModalCodeBehindPath = ".\Waller.Native.App\Controls\ManagePresetsModal.xaml.cs",
-    [string]$SettingsModalXamlPath = ".\Waller.Native.App\Controls\SettingsModal.xaml",
-    [string]$SettingsModalCodeBehindPath = ".\Waller.Native.App\Controls\SettingsModal.xaml.cs"
+    [string]$AppPath = ".\Waller.Native.App"
 )
 
 $ErrorActionPreference = "Stop"
 
 $nativeRoot = Split-Path -Parent $PSScriptRoot
-
-function Resolve-NativePath {
-    param([string]$Path)
-
-    if ([System.IO.Path]::IsPathRooted($Path)) {
-        return $Path
-    }
-
-    return Join-Path $nativeRoot $Path
-}
+$appFullPath = if ([System.IO.Path]::IsPathRooted($AppPath)) { $AppPath } else { Join-Path $nativeRoot $AppPath }
 
 function Read-RequiredFile {
-    param([string]$Path)
+    param([string]$RelativePath)
 
-    $resolvedPath = Resolve-NativePath $Path
-    if (-not (Test-Path -LiteralPath $resolvedPath)) {
-        throw "Modal keyboard contract input not found: $resolvedPath"
+    $path = Join-Path $appFullPath $RelativePath
+    if (-not (Test-Path -LiteralPath $path)) {
+        throw "Keyboard contract input not found: $path"
     }
 
-    return Get-Content -LiteralPath $resolvedPath -Raw
+    return Get-Content -LiteralPath $path -Raw
 }
 
-function Assert-ContainsPattern {
-    param(
-        [string]$Text,
-        [string]$Pattern,
-        [string]$Message
-    )
-
-    if ($Text -notmatch $Pattern) {
-        return $Message
-    }
-
-    return $null
-}
-
-$mainPage = Read-RequiredFile $MainPageCodeBehindPath
-$saveAsXaml = Read-RequiredFile $SaveAsModalXamlPath
-$saveAsCode = Read-RequiredFile $SaveAsModalCodeBehindPath
-$managePresetsXaml = Read-RequiredFile $ManagePresetsModalXamlPath
-$managePresetsCode = Read-RequiredFile $ManagePresetsModalCodeBehindPath
-$settingsXaml = Read-RequiredFile $SettingsModalXamlPath
-$settingsCode = Read-RequiredFile $SettingsModalCodeBehindPath
+$mainPage = Read-RequiredFile "MainPage.xaml.cs"
+$presetRow = Read-RequiredFile "Controls\PresetRow.xaml.cs"
+$presetsPanel = Read-RequiredFile "Controls\PresetsPanel.xaml.cs"
+$presetsViewModel = Read-RequiredFile "ViewModels\PresetsViewModel.cs"
+$workspace = Read-RequiredFile "Controls\MonitorWorkspace.xaml.cs"
+$tile = Read-RequiredFile "Controls\MonitorTile.xaml.cs"
 
 $errors = @()
 
 foreach ($check in @(
-    @{ Text = $mainPage; Pattern = 'ViewModel\.PropertyChanged\s*\+=\s*OnViewModelPropertyChanged'; Message = "MainPage must use named PropertyChanged handler for modal focus routing." },
-    @{ Text = $mainPage; Pattern = 'ViewModel\.Presets\.PropertyChanged\s*\+=\s*OnPresetsPropertyChanged'; Message = "MainPage must use the focused Presets handler for Preset modal routing." },
     @{ Text = $mainPage; Pattern = 'KeyDown\s*\+=\s*OnKeyDown'; Message = "MainPage must register a named KeyDown handler." },
-    @{ Text = $mainPage; Pattern = 'args\.Key\s*!=\s*VirtualKey\.Escape'; Message = "MainPage keyboard handler must check Escape." },
-    @{ Text = $mainPage; Pattern = '!ViewModel\.IsAnyModalOpen'; Message = "Escape should only close when a modal is open." },
-    @{ Text = $mainPage; Pattern = 'ViewModel\.CloseTopModalCommand\.Execute\s*\(\s*null\s*\)'; Message = "Escape must execute CloseTopModalCommand." },
-    @{ Text = $mainPage; Pattern = 'args\.Handled\s*=\s*true'; Message = "Escape modal close must mark the key event handled." },
-    @{ Text = $mainPage; Pattern = 'nameof\s*\(\s*PresetsViewModel\.ManagePresetsVisibility\s*\).*ViewModel\.Presets\.IsManagePresetsOpen[\s\S]*FocusWhenReady\s*\(\s*ManagePresetsModal\.FocusPresetList\s*\)'; Message = "Manage Presets opening must focus the preset list." },
-    @{ Text = $mainPage; Pattern = 'nameof\s*\(\s*PresetsViewModel\.SaveAsVisibility\s*\).*ViewModel\.Presets\.IsSaveAsOpen[\s\S]*FocusWhenReady\s*\(\s*SaveAsModal\.FocusPresetName\s*\)'; Message = "Save As opening must focus the preset name input." },
-    @{ Text = $mainPage; Pattern = 'nameof\s*\(\s*ViewModel\.SettingsVisibility\s*\).*ViewModel\.IsSettingsOpen[\s\S]*FocusWhenReady\s*\(\s*SettingsModal\.FocusTheme\s*\)'; Message = "Settings opening must focus the theme picker." },
-    @{ Text = $mainPage; Pattern = 'nameof\s*\(\s*PresetsViewModel\.DeleteConfirmationVisibility\s*\).*ViewModel\.Presets\.IsDeleteConfirmationOpen[\s\S]*FocusWhenReady\s*\(\s*ManagePresetsModal\.FocusConfirmDelete\s*\)'; Message = "Delete confirmation opening must focus the confirm delete action." },
-    @{ Text = $mainPage; Pattern = 'DispatcherQueue\.TryEnqueue\s*\(\s*\(\s*\)\s*=>\s*focusAction\s*\(\s*\)\s*\)'; Message = "Modal focus must be deferred through DispatcherQueue." },
-    @{ Text = $saveAsXaml; Pattern = 'x:Name="SaveAsPresetNameTextBox"'; Message = "Save As modal must keep a named preset-name input for focus." },
-    @{ Text = $saveAsCode; Pattern = 'void\s+FocusPresetName\s*\(\s*\)\s*=>\s*SaveAsPresetNameTextBox\.Focus\s*\(\s*FocusState\.Programmatic\s*\)'; Message = "Save As modal must expose FocusPresetName." },
-    @{ Text = $managePresetsXaml; Pattern = 'x:Name="ManagePresetList"'; Message = "Manage Presets modal must keep a named preset list for focus." },
-    @{ Text = $managePresetsXaml; Pattern = 'x:Name="ConfirmDeletePresetButton"'; Message = "Manage Presets modal must keep a named confirm-delete action for focus." },
-    @{ Text = $managePresetsCode; Pattern = 'void\s+FocusPresetList\s*\(\s*\)\s*=>\s*ManagePresetList\.Focus\s*\(\s*FocusState\.Programmatic\s*\)'; Message = "Manage Presets modal must expose FocusPresetList." },
-    @{ Text = $managePresetsCode; Pattern = 'void\s+FocusConfirmDelete\s*\(\s*\)\s*=>\s*ConfirmDeletePresetButton\.Focus\s*\(\s*FocusState\.Programmatic\s*\)'; Message = "Manage Presets modal must expose FocusConfirmDelete." },
-    @{ Text = $settingsXaml; Pattern = 'x:Name="SettingsThemeComboBox"'; Message = "Settings modal must keep a named theme picker for focus." },
-    @{ Text = $settingsCode; Pattern = 'void\s+FocusTheme\s*\(\s*\)\s*=>\s*SettingsThemeComboBox\.Focus\s*\(\s*FocusState\.Programmatic\s*\)'; Message = "Settings modal must expose FocusTheme." }
+    @{ Text = $mainPage; Pattern = 'args\.Key\s*==\s*VirtualKey\.Escape[\s\S]*?DismissNotice\(\)[\s\S]*?args\.Handled\s*=\s*true'; Message = "Escape must close the visible notice." },
+    @{ Text = $mainPage; Pattern = 'DefaultButton\s*=\s*ContentDialogButton\.Close'; Message = "Discarding changes must default to Cancel." },
+    @{ Text = $presetRow; Pattern = 'if\s*\(Item\.IsConfirmingDelete\)[\s\S]*?CancelDeleteButton\.Focus\('; Message = "The question before deleting a preset must start on Cancel, so a second Enter never deletes." },
+    @{ Text = $presetRow; Pattern = 'VirtualKey\.Escape\s+when\s+Item\.IsConfirmingDelete[\s\S]*?CancelDelete\(\)'; Message = "Escape must cancel deleting a preset." },
+    @{ Text = $presetRow; Pattern = 'VirtualKey\.Delete\s+when[\s\S]*?presets\.RequestDelete\(Item\)'; Message = "The Delete key must only ask." },
+    @{ Text = $presetRow; Pattern = 'VirtualKey\.F2\s+when[\s\S]*?BeginRename\(Item\)'; Message = "F2 must rename the preset." },
+    @{ Text = $presetsViewModel; Pattern = 'DeleteAsync\(PresetItemViewModel item\)[\s\S]*?IsConfirmingDelete:\s*true'; Message = "Only a confirmed preset can be deleted." },
+    @{ Text = $presetsPanel; Pattern = 'IsNamingNew\)[\s\S]*?NewNameBox\.Focus\('; Message = "Saving a new preset must focus its name." },
+    @{ Text = $workspace; Pattern = 'VirtualKey\.Escape[\s\S]*?slot\.Tile\.Focus\('; Message = "Escape in the monitor options must go back to the monitor." },
+    @{ Text = $tile; Pattern = 'VirtualKey\.Enter[\s\S]*?RequestOptions\(\)'; Message = "Enter on a monitor must open its options." },
+    @{ Text = $tile; Pattern = 'VirtualKey\.Left\s*=>[\s\S]*?Nudge\('; Message = "The arrow keys must move the picture." }
 )) {
-    $failure = Assert-ContainsPattern -Text $check.Text -Pattern $check.Pattern -Message $check.Message
-    if ($null -ne $failure) {
-        $errors += $failure
+    if ($check.Text -notmatch $check.Pattern) {
+        $errors += $check.Message
     }
 }
 
+if ($presetRow -match 'ConfirmDeleteButton\.Focus') {
+    $errors += "The button that deletes a preset must never take the focus by itself."
+}
+
 if ($errors.Count -gt 0) {
-    foreach ($error in $errors) {
-        Write-Host "MODAL KEYBOARD CONTRACT ERROR: $error" -ForegroundColor Red
+    foreach ($contractError in $errors) {
+        Write-Host "KEYBOARD CONTRACT ERROR: $contractError" -ForegroundColor Red
     }
 
     exit 1
 }
 
-Write-Host "Modal keyboard contract passed."
+Write-Host "Keyboard contract passed."

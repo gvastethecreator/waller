@@ -1,86 +1,59 @@
-using System.Windows.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Waller.Native.App.ViewModels;
+using Waller.Native.Core.Models;
 
 namespace Waller.Native.App.Controls;
 
+/// <summary>A wallpaper saved for a monitor that is not connected: use it on another one, or forget it.</summary>
 public sealed partial class MissingMonitorRow : UserControl
 {
-    public static readonly DependencyProperty RowProperty = DependencyProperty.Register(
-        nameof(Row),
-        typeof(MissingMonitorRowViewModel),
-        typeof(MissingMonitorRow),
-        new PropertyMetadata(null));
-
-    public static readonly DependencyProperty ReassignCommandProperty = DependencyProperty.Register(
-        nameof(ReassignCommand),
-        typeof(ICommand),
-        typeof(MissingMonitorRow),
-        new PropertyMetadata(null));
-
-    public static readonly DependencyProperty ForgetCommandProperty = DependencyProperty.Register(
-        nameof(ForgetCommand),
-        typeof(ICommand),
-        typeof(MissingMonitorRow),
-        new PropertyMetadata(null));
-
-    public static readonly DependencyProperty CanEditProperty = DependencyProperty.Register(
-        nameof(CanEdit),
-        typeof(bool),
-        typeof(MissingMonitorRow),
-        new PropertyMetadata(false));
-
-    public static readonly DependencyProperty ReassignTextProperty = DependencyProperty.Register(
-        nameof(ReassignText),
-        typeof(string),
-        typeof(MissingMonitorRow),
-        new PropertyMetadata(string.Empty));
-
-    public static readonly DependencyProperty ForgetTextProperty = DependencyProperty.Register(
-        nameof(ForgetText),
-        typeof(string),
-        typeof(MissingMonitorRow),
-        new PropertyMetadata(string.Empty));
+    private const double ScreenHeight = 32;
 
     public MissingMonitorRow()
     {
         InitializeComponent();
     }
 
+    public event Action<MissingMonitorRowViewModel>? UseRequested;
+
+    public event Action<MissingMonitorRowViewModel>? ForgetRequested;
+
     public MissingMonitorRowViewModel? Row
     {
-        get => (MissingMonitorRowViewModel?)GetValue(RowProperty);
-        set => SetValue(RowProperty, value);
+        get;
+        set
+        {
+            field = value;
+            Bindings.Update();
+            if (value is null)
+            {
+                return;
+            }
+
+            var bounds = value.Assignment.SavedMonitor.Bounds;
+            Wallpaper.Width = Math.Min(60, ScreenHeight * bounds.Width / bounds.Height);
+            Wallpaper.Show(
+                value.Assignment,
+                bounds,
+                spanArea: null,
+                WallpaperSourceFiles.CurrentImagePath(value.Assignment, value.Assignment.SavedMonitor, DateTimeOffset.UtcNow));
+        }
     }
 
-    public ICommand? ReassignCommand
+    private void OnUseClick(object sender, RoutedEventArgs args)
     {
-        get => (ICommand?)GetValue(ReassignCommandProperty);
-        set => SetValue(ReassignCommandProperty, value);
+        if (Row is { } row)
+        {
+            UseRequested?.Invoke(row);
+        }
     }
 
-    public ICommand? ForgetCommand
+    private void OnForgetClick(object sender, RoutedEventArgs args)
     {
-        get => (ICommand?)GetValue(ForgetCommandProperty);
-        set => SetValue(ForgetCommandProperty, value);
-    }
-
-    public bool CanEdit
-    {
-        get => (bool)GetValue(CanEditProperty);
-        set => SetValue(CanEditProperty, value);
-    }
-
-    public string ReassignText
-    {
-        get => (string)GetValue(ReassignTextProperty);
-        set => SetValue(ReassignTextProperty, value);
-    }
-
-    public string ForgetText
-    {
-        get => (string)GetValue(ForgetTextProperty);
-        set => SetValue(ForgetTextProperty, value);
+        if (Row is { } row)
+        {
+            ForgetRequested?.Invoke(row);
+        }
     }
 }

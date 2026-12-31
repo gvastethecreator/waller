@@ -45,8 +45,8 @@ public sealed class ApplyWorkflow
             var session = workspace.ActiveSession;
             var result = request.Target switch
             {
-                ApplyWorkflowTarget.AllReadySources =>
-                    await service.ApplyAllReadySourcesAsync(session, progress, lease.Token),
+                ApplyWorkflowTarget.PendingReadySources =>
+                    await service.ApplyPendingReadySourcesAsync(session, progress, lease.Token),
                 ApplyWorkflowTarget.MonitorReadySource =>
                     await service.ApplyMonitorReadySourceAsync(session, request.MonitorKey!, progress, lease.Token),
                 _ => throw new ArgumentOutOfRangeException(
@@ -100,26 +100,10 @@ public sealed class ApplyWorkflow
                 return null;
             }
 
-            if (!workspace.CanStartApply)
-            {
-                blockedResult = ApplyWorkflowResult.Unavailable();
-                return null;
-            }
-
-            try
-            {
-                activeLease = workspace.BeginApply();
-                cancellationRequested = false;
-                blockedResult = null;
-                return activeLease;
-            }
-            catch (InvalidOperationException)
-            {
-                blockedResult = workspace.IsApplyActive
-                    ? ApplyWorkflowResult.AlreadyRunning()
-                    : ApplyWorkflowResult.Unavailable();
-                return null;
-            }
+            activeLease = workspace.BeginApply();
+            cancellationRequested = false;
+            blockedResult = null;
+            return activeLease;
         }
     }
 

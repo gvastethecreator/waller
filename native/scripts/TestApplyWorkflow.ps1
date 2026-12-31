@@ -21,8 +21,6 @@ $mainViewModel = Get-Content -LiteralPath (Join-Path $resolvedAppPath "ViewModel
 $applyViewModel = Get-Content -LiteralPath (Join-Path $resolvedAppPath "ViewModels\ApplyViewModel.cs") -Raw
 $shellHeader = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Controls\ShellHeader.xaml.cs") -Raw
 $shellHeaderXaml = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Controls\ShellHeader.xaml") -Raw
-$statusFooter = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Controls\StatusFooter.xaml.cs") -Raw
-$statusFooterXaml = Get-Content -LiteralPath (Join-Path $resolvedAppPath "Controls\StatusFooter.xaml") -Raw
 $workflow = @(
     Get-ChildItem -LiteralPath $resolvedWorkflowPath -Filter *.cs |
         Sort-Object FullName |
@@ -34,7 +32,7 @@ if (([regex]::Matches($composition, 'new\s+ApplyWorkflow\s*\(\s*applyService\s*,
     $errors += "Process composition must create exactly one ApplyWorkflow over the shared workspace."
 }
 
-if ($workflow -match 'LocalizedText|ApplyTextPresenter|Microsoft\.UI|Windows\.UI') {
+if ($workflow -match 'LocalizedText|Microsoft\.UI|Windows\.UI') {
     $errors += "ApplyWorkflow must remain free of localized copy and WinUI types."
 }
 
@@ -46,21 +44,22 @@ if (([regex]::Matches($applyViewModel, 'workspace\.ReplaceActiveSession\s*\(')).
     $errors += "ApplyViewModel must replace Active Session through one centralized result projection."
 }
 
-if ($shellHeader -notmatch 'typeof\(ApplyViewModel\)' -or
-    $statusFooter -notmatch 'typeof\(ApplyViewModel\)') {
-    $errors += "Apply controls must declare an ApplyViewModel dependency property."
+if ($shellHeader -notmatch 'public\s+ApplyViewModel\?\s+Apply') {
+    $errors += "The header must bind Apply through the focused ApplyViewModel."
 }
 
 foreach ($binding in @(
-    "Apply.ApplyAllCommand",
-    "Apply.CanStartApply",
-    "Apply.CancelApplyCommand",
-    "Apply.ProgressText",
-    "Apply.IsApplying")) {
-    if ($shellHeaderXaml -notmatch [regex]::Escape($binding) -and
-        $statusFooterXaml -notmatch [regex]::Escape($binding)) {
+    "Apply.ApplyPendingCommand",
+    "Apply.CanApply",
+    "Apply.ApplyHint",
+    "Apply.CancelApplyCommand")) {
+    if ($shellHeaderXaml -notmatch [regex]::Escape($binding)) {
         $errors += "Apply controls missing focused binding: $binding."
     }
+}
+
+if ($applyViewModel -notmatch 'if\s*\(!isRotation\)[\s\S]*?restorePoints\.CaptureAsync\(') {
+    $errors += "Apply must keep the previous wallpapers before it changes them."
 }
 
 $allowedApplyServicePath = [System.IO.Path]::GetFullPath(

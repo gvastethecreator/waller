@@ -26,23 +26,23 @@ public sealed record MonitorEditorDraft
         this.IntervalMinutes = WallpaperFolderRotation.ClampInterval(IntervalMinutes);
     }
 
-    public WallpaperSourceKind SourceKind { get; }
+    public WallpaperSourceKind SourceKind { get; init; }
 
-    public string ImagePath { get; }
+    public string ImagePath { get; init; }
 
-    public string ColorHex { get; }
+    public string ColorHex { get; init; }
 
-    public WallpaperFitMode FitMode { get; }
+    public WallpaperFitMode FitMode { get; init; }
 
-    public WallpaperAnchor Anchor { get; }
+    public WallpaperAnchor Anchor { get; init; }
 
-    public double OffsetXPercent { get; }
+    public double OffsetXPercent { get; init; }
 
-    public double OffsetYPercent { get; }
+    public double OffsetYPercent { get; init; }
 
-    public string FolderPath { get; }
+    public string FolderPath { get; init; }
 
-    public int IntervalMinutes { get; }
+    public int IntervalMinutes { get; init; }
 
     public static MonitorEditorDraft FromAssignment(PresetAssignment assignment)
     {

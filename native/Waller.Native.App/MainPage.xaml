@@ -1,51 +1,27 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Page
     x:Class="Waller.Native.App.MainPage"
-    x:Name="PageRoot"
-    RequestedTheme="{x:Bind ViewModel.RequestedTheme, Mode=OneWay}"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Waller.Native.App.Controls"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    KeyboardAcceleratorPlacementMode="Hidden"
+    RequestedTheme="{x:Bind ViewModel.RequestedTheme, Mode=OneWay}">
+    <Page.KeyboardAccelerators>
+        <KeyboardAccelerator Key="S" Invoked="OnSaveInvoked" Modifiers="Control" />
+        <KeyboardAccelerator Key="S" Invoked="OnSaveAsInvoked" Modifiers="Control,Shift" />
+        <KeyboardAccelerator Key="M" Invoked="OnPresetsInvoked" Modifiers="Control" />
+        <KeyboardAccelerator Key="I" Invoked="OnSettingsInvoked" Modifiers="Control" />
+        <KeyboardAccelerator Key="R" Invoked="OnDetectInvoked" Modifiers="Control" />
+        <KeyboardAccelerator Key="Enter" Invoked="OnApplyInvoked" Modifiers="Control" />
+    </Page.KeyboardAccelerators>
 
-    <Grid
-        RowSpacing="0"
-        Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+    <Grid Background="{ThemeResource WallerWindowBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <controls:ShellHeader
-            Apply="{x:Bind ViewModel.Apply, Mode=OneWay}"
-            Presets="{x:Bind ViewModel.Presets, Mode=OneWay}"
-            ViewModel="{x:Bind ViewModel, Mode=OneWay}" />
-
-        <controls:MonitorWorkspace
-            Grid.Row="1"
-            ViewModel="{x:Bind ViewModel, Mode=OneWay}" />
-
-        <controls:StatusFooter
-            Grid.Row="2"
-            Apply="{x:Bind ViewModel.Apply, Mode=OneWay}"
-            ViewModel="{x:Bind ViewModel, Mode=OneWay}" />
-
-        <controls:SaveAsModal
-            x:Name="SaveAsModal"
-            Grid.RowSpan="3"
-            ViewModel="{x:Bind ViewModel.Presets, Mode=OneWay}" />
-
-        <controls:ManagePresetsModal
-            x:Name="ManagePresetsModal"
-            Grid.RowSpan="3"
-            ViewModel="{x:Bind ViewModel.Presets, Mode=OneWay}" />
-
-        <controls:SettingsModal
-            x:Name="SettingsModal"
-            Grid.RowSpan="3"
-            ViewModel="{x:Bind ViewModel, Mode=OneWay}" />
+        <controls:ShellHeader x:Name="Header" ViewModel="{x:Bind ViewModel}" />
+        <controls:MonitorWorkspace x:Name="Workspace" Grid.Row="1" ViewModel="{x:Bind ViewModel}" />
     </Grid>
 </Page>

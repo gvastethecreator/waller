@@ -38,7 +38,7 @@ public sealed class PresetWorkflowTests
             var duplicated = await workflow.DuplicateAsync(preset.Id, "Studio variant");
             Assert.True(duplicated.TryGetValue(out var duplicate));
             Assert.NotEqual(preset.Id, duplicate.Id);
-            Assert.Equal("Studio variant copy", duplicate.Name);
+            Assert.Equal("Studio variant", duplicate.Name);
 
             var deleted = await workflow.DeleteAsync(selection.Session, duplicate.Id);
             Assert.True(deleted.Succeeded);

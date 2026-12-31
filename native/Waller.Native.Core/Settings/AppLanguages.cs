@@ -4,32 +4,31 @@ namespace Waller.Native.Core.Settings;
 
 public static class AppLanguages
 {
+    /// <summary>Follow the Windows display language.</summary>
+    public const string Automatic = "auto";
     public const string English = "en";
-    // Kept only to migrate persisted settings from builds that offered Spanish.
     public const string Spanish = "es";
 
-    public static IReadOnlyList<string> Supported { get; } = [English];
+    /// <summary>Values the language setting accepts.</summary>
+    public static IReadOnlyList<string> Preferences { get; } = [Automatic, English, Spanish];
 
-    public static string NormalizeOrDefault(string? language)
-    {
-        return Normalize(language) ?? English;
-    }
+    public static string NormalizeOrDefault(string? language) => Normalize(language) ?? Automatic;
 
     public static string? Normalize(string? language)
     {
-        if (string.Equals(language, English, StringComparison.OrdinalIgnoreCase))
-        {
-            return English;
-        }
-
-        if (string.Equals(language, Spanish, StringComparison.OrdinalIgnoreCase))
-        {
-            return English;
-        }
-
-        return null;
+        return Preferences.FirstOrDefault(preference =>
+            string.Equals(language, preference, StringComparison.OrdinalIgnoreCase));
     }
 
-    public static CultureInfo CultureFor(string? language) =>
-        CultureInfo.GetCultureInfo(NormalizeOrDefault(language));
+    /// <summary>The language to show: the chosen one, or the closest to the system language.</summary>
+    public static string Resolve(string? preference, CultureInfo systemCulture)
+    {
+        ArgumentNullException.ThrowIfNull(systemCulture);
+
+        return NormalizeOrDefault(preference) switch
+        {
+            Automatic => systemCulture.TwoLetterISOLanguageName == Spanish ? Spanish : English,
+            var chosen => chosen,
+        };
+    }
 }
