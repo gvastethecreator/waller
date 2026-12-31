@@ -31,6 +31,9 @@ try {
         "-r", "win-x64",
         "-p:Platform=x64",
         "-p:WallerUnpackaged=true",
+        "-p:Version=$Version",
+        # Keep local symbol paths out of the distributed assemblies.
+        "-p:DebugType=None",
         "-p:PublishReadyToRun=false",
         "-o", $stageDir
     )
